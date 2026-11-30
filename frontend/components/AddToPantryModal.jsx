@@ -67,7 +67,9 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
   useEffect(() => {
     if (scanData?.success && scanData?.ingredients) {
       setScannedIngredients(scanData.ingredients);
-      toast.success(`Found ${scanData.ingredients.length} ingredients!`);
+      toast.success(scanData.message || `Found ${scanData.ingredients.length} ingredients!`);
+    } else if (scanData && !scanData.success) {
+      toast.error(scanData.message || "Failed to scan ingredients");
     }
   }, [scanData]);
 
