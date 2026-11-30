@@ -5,7 +5,7 @@ import { SignUpButton } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { SITE_STATS, FEATURES, HOW_IT_WORKS_STEPS } from "@/lib/data";
 import PricingSection from "@/components/PricingSection";
 import Link from "next/link";
@@ -13,9 +13,17 @@ import Link from "next/link";
 export default async function LandingPage() {
   let subscriptionTier = "free";
   try {
-    const authObj = await auth();
-    if (typeof authObj?.has === "function") {
-      subscriptionTier = authObj.has({ plan: "pro" }) ? "pro" : "free";
+    const user = await currentUser();
+    if (
+      user?.publicMetadata?.subscriptionTier === "pro" ||
+      user?.unsafeMetadata?.subscriptionTier === "pro"
+    ) {
+      subscriptionTier = "pro";
+    } else {
+      const authObj = await auth();
+      if (typeof authObj?.has === "function") {
+        subscriptionTier = authObj.has({ plan: "pro" }) ? "pro" : "free";
+      }
     }
   } catch (err) {
     // Unauthenticated visitors or environments without billing enabled default to free tier

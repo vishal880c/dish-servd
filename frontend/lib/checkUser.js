@@ -14,13 +14,20 @@ export const checkUser = async () => {
 
     // Check if user has Pro plan safely
     let subscriptionTier = "free";
-    try {
-      const authObj = await auth();
-      if (typeof authObj?.has === "function") {
-        subscriptionTier = authObj.has({ plan: "pro" }) ? "pro" : "free";
+    if (
+      user.publicMetadata?.subscriptionTier === "pro" ||
+      user.unsafeMetadata?.subscriptionTier === "pro"
+    ) {
+      subscriptionTier = "pro";
+    } else {
+      try {
+        const authObj = await auth();
+        if (typeof authObj?.has === "function") {
+          subscriptionTier = authObj.has({ plan: "pro" }) ? "pro" : "free";
+        }
+      } catch (authError) {
+        console.warn("Could not check Clerk billing plan:", authError.message);
       }
-    } catch (authError) {
-      console.warn("Could not check Clerk billing plan:", authError.message);
     }
 
     const email = user.emailAddresses?.[0]?.emailAddress || "";

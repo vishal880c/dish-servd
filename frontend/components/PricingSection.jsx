@@ -33,12 +33,16 @@ export default function PricingSection({ subscriptionTier = "free" }) {
   const handleInstantUpgrade = async () => {
     try {
       setUpgrading(true);
-      await upgradeToProAction();
-      toast.success("🎉 You are now upgraded to Pro Chef!");
-      router.refresh();
-      window.location.reload();
+      const res = await upgradeToProAction();
+      if (res?.success) {
+        toast.success(res.message || "🎉 You are now upgraded to Pro Chef!");
+        router.refresh();
+        window.location.reload();
+      } else {
+        toast.error(res?.error || "Failed to upgrade");
+      }
     } catch (err) {
-      toast.error("Failed to upgrade: " + err.message);
+      toast.error("Failed to upgrade: " + (err.message || "An error occurred"));
     } finally {
       setUpgrading(false);
     }
