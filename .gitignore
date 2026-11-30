@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Next.js build
+frontend/.next/
+frontend/out/
+frontend/.vercel
+
+# Strapi
+backend/.tmp/
+backend/build/
+backend/dist/
+backend/.cache/
+backend/.strapi/
+backend/data.db
+*.sqlite
+*.sqlite3
+
+# Environment files & Secrets
+.env
+.env.*
+.env.local
+**/.env
+**/.env.*
+**/.env.local
+!.env.example
+!**/.env.example
+
+# OS / logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

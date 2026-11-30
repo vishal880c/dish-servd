@@ -1,0 +1,23 @@
+# Node dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Strapi cache & build
+.tmp/
+build/
+dist/
+.cache/
+.strapi/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Local SQLite databases
+data.db
+*.sqlite
+*.sqlite3
+.tmp/data.db
