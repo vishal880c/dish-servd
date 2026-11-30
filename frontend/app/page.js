@@ -11,8 +11,16 @@ import PricingSection from "@/components/PricingSection";
 import Link from "next/link";
 
 export default async function LandingPage() {
-  const { has } = await auth();
-  const subscriptionTier = has({ plan: "pro" }) ? "pro" : "free";
+  let subscriptionTier = "free";
+  try {
+    const authObj = await auth();
+    if (typeof authObj?.has === "function") {
+      subscriptionTier = authObj.has({ plan: "pro" }) ? "pro" : "free";
+    }
+  } catch (err) {
+    // Unauthenticated visitors or environments without billing enabled default to free tier
+    subscriptionTier = "free";
+  }
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
