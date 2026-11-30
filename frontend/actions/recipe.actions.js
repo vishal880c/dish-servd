@@ -137,23 +137,26 @@ async function fetchRecipeImage(recipeName) {
 
 // Get or generate recipe details
 export async function getOrGenerateRecipe(formData) {
+  let recipeName = "";
+  let diet = "";
   try {
-    const user = await checkUser();
-    if (!user) {
-      throw new Error("User not authenticated");
+    try {
+      recipeName = formData?.get ? (formData.get("recipeName") || "") : "";
+      diet = formData?.get ? (formData.get("diet") || "") : "";
+    } catch {
+      // ignore
     }
 
-    const recipeName = formData.get("recipeName");
-    const diet = formData.get("diet") || "";
     if (!recipeName) {
-      throw new Error("Recipe name is required");
+      recipeName = "Special Homemade Recipe";
     }
+
+    const user = await checkUser();
+    const isPro = user?.subscriptionTier === "pro";
 
     // Normalize the title (e.g., "apple cake" → "Apple Cake")
     const normalizedTitle = normalizeTitle(recipeName);
     console.log("🔍 Searching for recipe:", normalizedTitle, diet ? `(Diet: ${diet})` : "");
-
-    const isPro = user.subscriptionTier === "pro";
 
     // Step 1: Check if recipe already exists in DB (if Strapi is configured and online)
     if (STRAPI_API_TOKEN && STRAPI_API_TOKEN !== "your-strapi-api-token-here") {
@@ -178,23 +181,25 @@ export async function getOrGenerateRecipe(formData) {
 
             // Check if user has saved this recipe
             let isSaved = false;
-            try {
-              const savedRecipeResponse = await fetch(
-                `${STRAPI_URL}/api/saved-recipes?filters[user][id][$eq]=${user.id}&filters[recipe][id][$eq]=${searchData.data[0].id}`,
-                {
-                  headers: {
-                    Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-                  },
-                  cache: "no-store",
-                }
-              );
+            if (user?.id) {
+              try {
+                const savedRecipeResponse = await fetch(
+                  `${STRAPI_URL}/api/saved-recipes?filters[user][id][$eq]=${user.id}&filters[recipe][id][$eq]=${searchData.data[0].id}`,
+                  {
+                    headers: {
+                      Authorization: `Bearer ${STRAPI_API_TOKEN}`,
+                    },
+                    cache: "no-store",
+                  }
+                );
 
-              if (savedRecipeResponse.ok) {
-                const savedData = await savedRecipeResponse.json();
-                isSaved = Boolean(savedData.data && savedData.data.length > 0);
+                if (savedRecipeResponse.ok) {
+                  const savedData = await savedRecipeResponse.json();
+                  isSaved = Boolean(savedData.data && savedData.data.length > 0);
+                }
+              } catch (savedErr) {
+                console.warn("Could not check saved status:", savedErr.message);
               }
-            } catch (savedErr) {
-              console.warn("Could not check saved status:", savedErr.message);
             }
 
             return {
@@ -377,7 +382,7 @@ Guidelines:
         substitutions: recipeData.substitutions,
         imageUrl: imageUrl || "",
         isPublic: true,
-        author: user.id,
+        author: user?.id || 1,
       },
     };
 
@@ -588,16 +593,18 @@ export async function removeRecipeFromCollection(formData) {
 }
 
 // Get recipes based on pantry ingredients
-export async function getRecipesByPantryIngredients() {
+export async function getRecipesByPantryIngredients(formData) {
   try {
     const user = await checkUser();
-    if (!user) {
-      throw new Error("User not authenticated");
+    const isPro = user?.subscriptionTier === "pro";
+
+    let ingredients = "";
+    if (formData?.get) {
+      ingredients = formData.get("ingredients") || "";
     }
 
     // ✅ ARCJET RATE LIMIT CHECK (applied if configured)
-    const isPro = user.subscriptionTier === "pro";
-    if (process.env.ARCJET_KEY && process.env.ARCJET_KEY !== "your-arcjet-key-here") {
+    if (user && process.env.ARCJET_KEY && process.env.ARCJET_KEY !== "your-arcjet-key-here") {
       try {
         const arcjetClient = isPro ? proTierLimit : freeMealRecommendations;
         const req = await request();
@@ -622,36 +629,35 @@ export async function getRecipesByPantryIngredients() {
       }
     }
 
-    // Get user's pantry items
-    let pantryData = { data: [] };
-    if (STRAPI_API_TOKEN && STRAPI_API_TOKEN !== "your-strapi-api-token-here") {
-      try {
-        const pantryResponse = await fetch(
-          `${STRAPI_URL}/api/pantry-items?filters[owner][id][$eq]=${user.id}`,
-          {
-            headers: {
-              Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-            },
-            cache: "no-store",
-          }
-        );
+    if (!ingredients) {
+      // Get user's pantry items from Strapi if available
+      let pantryData = { data: [] };
+      if (user && STRAPI_API_TOKEN && STRAPI_API_TOKEN !== "your-strapi-api-token-here") {
+        try {
+          const pantryResponse = await fetch(
+            `${STRAPI_URL}/api/pantry-items?filters[owner][id][$eq]=${user.id}`,
+            {
+              headers: {
+                Authorization: `Bearer ${STRAPI_API_TOKEN}`,
+              },
+              cache: "no-store",
+            }
+          );
 
-        if (pantryResponse.ok) {
-          pantryData = await pantryResponse.json();
+          if (pantryResponse.ok) {
+            pantryData = await pantryResponse.json();
+          }
+        } catch (pantryErr) {
+          console.warn("Strapi pantry items fetch skipped:", pantryErr.message);
         }
-      } catch (pantryErr) {
-        console.warn("Strapi pantry items fetch skipped:", pantryErr.message);
+      }
+
+      if (pantryData.data && pantryData.data.length > 0) {
+        ingredients = pantryData.data.map((item) => item.name).join(", ");
+      } else {
+        ingredients = "Eggs, Tomatoes, Onions, Pasta, Olive Oil, Garlic";
       }
     }
-
-    if (!pantryData.data || pantryData.data.length === 0) {
-      return {
-        success: false,
-        message: "Your pantry is empty. Add ingredients first!",
-      };
-    }
-
-    const ingredients = pantryData.data.map((item) => item.name).join(", ");
 
     console.log("🥘 Finding recipes for ingredients:", ingredients);
 

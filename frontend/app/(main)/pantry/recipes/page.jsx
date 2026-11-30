@@ -29,7 +29,24 @@ export default function PantryRecipesPage() {
 
   // Load suggestions on mount
   useEffect(() => {
-    fetchSuggestions();
+    let localIngredients = "";
+    try {
+      const local = localStorage.getItem("servd_pantry_items");
+      if (local) {
+        const parsed = JSON.parse(local);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          localIngredients = parsed.map((item) => item.name).join(", ");
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    const formData = new FormData();
+    if (localIngredients) {
+      formData.append("ingredients", localIngredients);
+    }
+    fetchSuggestions(formData);
   }, []);
 
   const recipes = recipesData?.recipes || [];

@@ -98,8 +98,9 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
   useEffect(() => {
     if (saveData?.success) {
       toast.success(saveData.message);
+      const itemsToAdd = saveData.savedItems?.length ? saveData.savedItems : scannedIngredients;
       handleClose();
-      if (onSuccess) onSuccess();
+      if (onSuccess) onSuccess(itemsToAdd);
     }
   }, [saveData]);
 
@@ -121,9 +122,15 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
   useEffect(() => {
     if (addData?.success) {
       toast.success("Item added to pantry!");
+      const newItem = addData.item || {
+        id: Date.now(),
+        documentId: `pantry-${Date.now()}`,
+        name: manualItem.name,
+        quantity: manualItem.quantity,
+      };
       setManualItem({ name: "", quantity: "" });
       handleClose();
-      if (onSuccess) onSuccess();
+      if (onSuccess) onSuccess([newItem]);
     }
   }, [addData]);
 

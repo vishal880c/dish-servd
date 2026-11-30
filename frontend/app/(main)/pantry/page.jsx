@@ -53,15 +53,45 @@ export default function PantryPage() {
     fn: updateItem,
   } = useFetch(updatePantryItem);
 
-  // Load items on mount
+  // Load items on mount (with local persistence fallback)
   useEffect(() => {
+    try {
+      const local = localStorage.getItem("servd_pantry_items");
+      if (local) {
+        const parsed = JSON.parse(local);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setItems(parsed);
+        }
+      }
+    } catch {
+      // ignore
+    }
     fetchItems();
   }, []);
 
   // Update items when data arrives
   useEffect(() => {
     if (itemsData?.success) {
-      setItems(itemsData.items);
+      if (itemsData.items && itemsData.items.length > 0) {
+        setItems(itemsData.items);
+        try {
+          localStorage.setItem("servd_pantry_items", JSON.stringify(itemsData.items));
+        } catch {
+          // ignore
+        }
+      } else {
+        try {
+          const local = localStorage.getItem("servd_pantry_items");
+          if (local) {
+            const parsed = JSON.parse(local);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setItems(parsed);
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
     }
   }, [itemsData]);
 
@@ -84,6 +114,14 @@ export default function PantryPage() {
 
   // Handle delete
   const handleDelete = async (itemId) => {
+    const updated = items.filter((i) => i.id !== itemId && i.documentId !== itemId);
+    setItems(updated);
+    try {
+      localStorage.setItem("servd_pantry_items", JSON.stringify(updated));
+    } catch {
+      // ignore
+    }
+
     const formData = new FormData();
     formData.append("itemId", itemId);
     await deleteItem(formData);
@@ -91,7 +129,7 @@ export default function PantryPage() {
 
   // Start editing
   const startEdit = (item) => {
-    setEditingId(item.documentId);
+    setEditingId(item.documentId || item.id);
     setEditValues({
       name: item.name,
       quantity: item.quantity,
@@ -100,6 +138,19 @@ export default function PantryPage() {
 
   // Save edit
   const saveEdit = async () => {
+    const updated = items.map((i) =>
+      i.documentId === editingId || i.id === editingId
+        ? { ...i, name: editValues.name, quantity: editValues.quantity }
+        : i
+    );
+    setItems(updated);
+    try {
+      localStorage.setItem("servd_pantry_items", JSON.stringify(updated));
+    } catch {
+      // ignore
+    }
+    setEditingId(null);
+
     const formData = new FormData();
     formData.append("itemId", editingId);
     formData.append("name", editValues.name);
@@ -114,7 +165,27 @@ export default function PantryPage() {
   };
 
   // Handle modal success (refresh items)
-  const handleModalSuccess = () => {
+  const handleModalSuccess = (newItems = []) => {
+    if (Array.isArray(newItems) && newItems.length > 0) {
+      setItems((prev) => {
+        const combined = [...newItems, ...prev];
+        const unique = [];
+        const names = new Set();
+        for (const item of combined) {
+          const lower = (item.name || "").toLowerCase();
+          if (lower && !names.has(lower)) {
+            names.add(lower);
+            unique.push(item);
+          }
+        }
+        try {
+          localStorage.setItem("servd_pantry_items", JSON.stringify(unique));
+        } catch {
+          // ignore
+        }
+        return unique;
+      });
+    }
     fetchItems();
   };
 

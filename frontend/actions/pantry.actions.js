@@ -404,15 +404,18 @@ export async function deletePantryItem(formData) {
 
 // Update pantry item
 export async function updatePantryItem(formData) {
+  let itemId = "";
+  let name = "";
+  let quantity = "";
   try {
+    itemId = formData?.get ? (formData.get("itemId") || "") : "";
+    name = formData?.get ? (formData.get("name") || "") : "";
+    quantity = formData?.get ? (formData.get("quantity") || "") : "";
+
     const user = await checkUser();
     if (!user) {
       return { success: false, message: "User not authenticated" };
     }
-
-    const itemId = formData.get("itemId");
-    const name = formData.get("name");
-    const quantity = formData.get("quantity");
 
     let itemData = { id: itemId, name, quantity };
 
