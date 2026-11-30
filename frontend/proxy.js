@@ -9,32 +9,43 @@ const isProtectedRoute = createRouteMatcher([
   "/dashboard(.*)",
 ]);
 
-// Arcjet global protection
-const aj = arcjet({
-  key: process.env.ARCJET_KEY,
-  rules: [
-    // Shield WAF - protects against SQL injection, XSS, etc.
-    shield({
-      mode: "LIVE", // Change to "DRY_RUN" to test without blocking
-    }),
+const hasValidArcjetKey = Boolean(
+  process.env.ARCJET_KEY &&
+    !process.env.ARCJET_KEY.startsWith("your-") &&
+    process.env.ARCJET_KEY !== "ajkey_dummy_dev_key"
+);
 
-    // Bot detection - allow search engines, block malicious bots
-    detectBot({
-      mode: "LIVE",
-      allow: [
-        "CATEGORY:SEARCH_ENGINE", // Google, Bing, etc.
-        "CATEGORY:PREVIEW", // Link previews (Slack, Discord, etc.)
+// Arcjet global protection (only active when valid key is provided)
+const aj = hasValidArcjetKey
+  ? arcjet({
+      key: process.env.ARCJET_KEY,
+      rules: [
+        shield({
+          mode: process.env.NODE_ENV === "production" ? "LIVE" : "DRY_RUN",
+        }),
+        detectBot({
+          mode: process.env.NODE_ENV === "production" ? "LIVE" : "DRY_RUN",
+          allow: [
+            "CATEGORY:SEARCH_ENGINE",
+            "CATEGORY:PREVIEW",
+            "CATEGORY:MONITOR",
+          ],
+        }),
       ],
-    }),
-  ],
-});
+    })
+  : null;
 
 export default clerkMiddleware(async (auth, req) => {
-  // Apply Arcjet protection FIRST (before Clerk auth check)
-  const decision = await aj.protect(req);
-
-  if (decision.isDenied()) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // Apply Arcjet protection only if Arcjet key is properly configured
+  if (aj) {
+    try {
+      const decision = await aj.protect(req);
+      if (decision.isDenied()) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    } catch (arcjetError) {
+      console.warn("⚠️ Arcjet protection bypassed due to error:", arcjetError.message);
+    }
   }
 
   // Then apply Clerk authentication
