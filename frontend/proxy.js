@@ -3,10 +3,8 @@ import { NextResponse } from "next/server";
 import arcjet, { shield, detectBot } from "@arcjet/next";
 
 const isProtectedRoute = createRouteMatcher([
-  "/recipe(.*)",
-  "/recipes(.*)",
+  "/recipes",
   "/pantry(.*)",
-  "/dashboard(.*)",
 ]);
 
 const hasValidArcjetKey = Boolean(
@@ -52,8 +50,9 @@ export default clerkMiddleware(async (auth, req) => {
   const { userId } = await auth();
 
   if (!userId && isProtectedRoute(req)) {
-    const { redirectToSignIn } = await auth();
-    return redirectToSignIn();
+    const signInUrl = new URL("/sign-in", req.url);
+    signInUrl.searchParams.set("redirect_url", req.url);
+    return NextResponse.redirect(signInUrl);
   }
 
   return NextResponse.next();

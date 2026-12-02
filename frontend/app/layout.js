@@ -29,6 +29,8 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <ClerkProvider
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
       appearance={{
         baseTheme: neobrutalism,
       }}

@@ -27,6 +27,7 @@ export default function MobileNav() {
             <Link
               key={href}
               href={href}
+              prefetch={href === "/dashboard" || href === "/grocery"}
               className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
                 isActive ? "text-orange-600 font-semibold" : "text-stone-600"
               }`}
