@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, Clock, ShieldCheck } from "lucide-react";
 import { Show, SignInButton } from "@clerk/nextjs";
 import { CheckoutButton } from "@clerk/nextjs/experimental";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { upgradeToProAction } from "@/actions/user.actions";
+import { requestProAccessAction } from "@/actions/user.actions";
 import {
   Card,
   CardContent,
@@ -19,8 +19,15 @@ import {
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 
-export default function PricingSection({ subscriptionTier = "free" }) {
-  const [upgrading, setUpgrading] = useState(false);
+export default function PricingSection({
+  subscriptionTier = "free",
+  isOwner = false,
+  proStatus = "free",
+  trialDaysLeft = 0,
+  proRequestStatus = "none",
+}) {
+  const [requesting, setRequesting] = useState(false);
+  const [localRequestStatus, setLocalRequestStatus] = useState(proRequestStatus);
   const router = useRouter();
 
   const planId = process.env.NEXT_PUBLIC_CLERK_PRO_PLAN_ID;
@@ -30,29 +37,34 @@ export default function PricingSection({ subscriptionTier = "free" }) {
     !planId.includes("your_") &&
     !planId.includes("actual");
 
-  const handleInstantUpgrade = async () => {
+  const handleRequestPermission = async () => {
     try {
-      setUpgrading(true);
-      const res = await upgradeToProAction();
+      setRequesting(true);
+      const res = await requestProAccessAction();
       if (res?.success) {
-        toast.success(res.message || "🎉 You are now upgraded to Pro Chef!");
+        setLocalRequestStatus("pending");
+        toast.success(res.message);
         router.refresh();
-        window.location.reload();
       } else {
-        toast.error(res?.error || "Failed to upgrade");
+        toast.error(res?.error || "Failed to send verification request");
       }
     } catch (err) {
-      toast.error("Failed to upgrade: " + (err.message || "An error occurred"));
+      toast.error("Request failed: " + (err.message || "An error occurred"));
     } finally {
-      setUpgrading(false);
+      setRequesting(false);
     }
   };
+
+  const hasPermanentPro =
+    isOwner || proStatus === "paid" || proStatus === "approved";
+
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="mb-16">
-        <h2 className="text-5xl md:text-6xl font-bold mb-4">Simple Pricing</h2>
-        <p className="text-xl text-stone-600 font-light">
-          Start for free. Upgrade to become a master chef.
+      <div className="mb-12">
+        <h2 className="text-4xl md:text-6xl font-bold mb-4">Simple Pricing</h2>
+        <p className="text-lg md:text-xl text-stone-600 font-light">
+          7-day free Pro Chef trial per Gmail account. Subscribe or get owner
+          verification to continue after 7 days.
         </p>
       </div>
 
@@ -66,16 +78,16 @@ export default function PricingSection({ subscriptionTier = "free" }) {
               <span className="text-lg font-normal text-stone-400">/mo</span>
             </div>
             <CardDescription className="text-stone-600 font-light text-base">
-              Perfect for casual weekly cooks.
+              Includes 7-day Pro Chef trial for new Gmail accounts.
             </CardDescription>
           </CardHeader>
 
           <CardContent>
             <ul className="space-y-4">
               {[
-                "10 pantry scans per month",
-                "5 AI meal recommendations",
-                "Standard support",
+                "7-day free Pro Chef trial (1 Gmail)",
+                "10 pantry scans per month after trial",
+                "5 AI meal recommendations after trial",
                 "Standard Recipes",
               ].map((item, i) => (
                 <li key={i} className="flex gap-3 text-stone-700">
@@ -86,7 +98,7 @@ export default function PricingSection({ subscriptionTier = "free" }) {
             </ul>
           </CardContent>
 
-          <CardFooter className={"mt-auto"}>
+          <CardFooter className="mt-auto">
             <Link href="/dashboard" className="w-full">
               <Button
                 variant="outline"
@@ -101,19 +113,24 @@ export default function PricingSection({ subscriptionTier = "free" }) {
         {/* Pro Plan */}
         <Card className="relative border-2 border-orange-600 bg-orange-50">
           <Badge className="absolute top-0 right-0 rounded-none rounded-bl-lg bg-orange-600 text-white font-bold uppercase tracking-wide border-none">
-            MOST POPULAR
+            {proStatus === "trial"
+              ? `${trialDaysLeft}D TRIAL LEFT`
+              : isOwner
+              ? "OWNER FREE"
+              : "MOST POPULAR"}
           </Badge>
 
           <CardHeader>
             <CardTitle className="text-3xl font-bold text-orange-900">
-              Head Chef
+              Head Chef (Pro Chef)
             </CardTitle>
             <div className="text-5xl font-bold text-orange-600">
               $7.99
               <span className="text-lg font-normal text-orange-400">/mo</span>
             </div>
             <CardDescription className="text-orange-800/70 font-light text-base">
-              For the serious home cook.
+              Free for 7 days per Gmail. Paid plan or owner permission required
+              afterwards.
             </CardDescription>
           </CardHeader>
 
@@ -135,55 +152,91 @@ export default function PricingSection({ subscriptionTier = "free" }) {
                 </li>
               ))}
             </ul>
+
+            {proStatus === "trial" && (
+              <div className="mt-5 p-3 rounded-lg bg-amber-100/80 border border-amber-300 text-amber-950 text-xs flex items-center gap-2">
+                <Clock className="w-4 h-4 shrink-0 text-amber-700" />
+                <span>
+                  Your 7-day free trial has <strong>{trialDaysLeft} day(s)</strong>{" "}
+                  remaining on this Gmail account.
+                </span>
+              </div>
+            )}
+
+            {proStatus === "expired" && (
+              <div className="mt-5 p-3 rounded-lg bg-red-100/80 border border-red-300 text-red-950 text-xs">
+                Your 7-day free trial has ended. Subscribe to a Pro plan or request
+                owner verification below to continue using Pro Chef.
+              </div>
+            )}
           </CardContent>
 
-          <CardFooter>
+          <CardFooter className="flex flex-col gap-3">
             <Show when="signed-in">
-              {hasValidPlanId ? (
-                <CheckoutButton
-                  planId={planId}
-                  planPeriod="month"
-                  newSubscriptionRedirectUrl="/dashboard"
-                  checkoutProps={{
-                    appearance: {
-                      elements: {
-                        drawerRoot: {
-                          zIndex: 2000,
-                        },
-                      },
-                    },
-                  }}
-                >
-                  <Button
-                    disabled={subscriptionTier === "pro"}
-                    className="w-full bg-orange-600 hover:bg-orange-700 disabled:bg-orange-400 disabled:cursor-not-allowed text-white"
-                  >
-                    {subscriptionTier === "pro" ? "Subscribed" : "Subscribe Now"}
-                  </Button>
-                </CheckoutButton>
-              ) : (
+              {hasPermanentPro ? (
                 <Button
-                  disabled={subscriptionTier === "pro" || upgrading}
-                  onClick={handleInstantUpgrade}
-                  className="w-full bg-orange-600 hover:bg-orange-700 disabled:bg-orange-400 disabled:cursor-not-allowed text-white flex items-center justify-center gap-2"
+                  disabled
+                  className="w-full bg-orange-600 disabled:bg-orange-500 disabled:opacity-90 text-white gap-2"
                 >
-                  {upgrading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Activating Pro...</span>
-                    </>
-                  ) : subscriptionTier === "pro" ? (
-                    "Subscribed (Pro Chef)"
-                  ) : (
-                    "Subscribe Now"
-                  )}
+                  <ShieldCheck className="w-4 h-4" />
+                  {isOwner
+                    ? "Owner Pro Chef (Free Forever)"
+                    : "Pro Chef Active"}
                 </Button>
+              ) : (
+                <>
+                  {hasValidPlanId && (
+                    <CheckoutButton
+                      planId={planId}
+                      planPeriod="month"
+                      newSubscriptionRedirectUrl="/dashboard"
+                      checkoutProps={{
+                        appearance: {
+                          elements: {
+                            drawerRoot: {
+                              zIndex: 2000,
+                            },
+                          },
+                        },
+                      }}
+                    >
+                      <Button className="w-full bg-orange-600 hover:bg-orange-700 text-white">
+                        Subscribe to Pro Plan ($7.99/mo)
+                      </Button>
+                    </CheckoutButton>
+                  )}
+
+                  <Button
+                    type="button"
+                    variant={hasValidPlanId ? "outline" : "default"}
+                    disabled={
+                      requesting || localRequestStatus === "pending"
+                    }
+                    onClick={handleRequestPermission}
+                    className={`w-full flex items-center justify-center gap-2 ${
+                      hasValidPlanId
+                        ? "border-orange-600 text-orange-800 hover:bg-orange-100"
+                        : "bg-orange-600 hover:bg-orange-700 text-white"
+                    }`}
+                  >
+                    {requesting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Sending Verification Request...</span>
+                      </>
+                    ) : localRequestStatus === "pending" ? (
+                      <span>⏳ Pending Owner Verification</span>
+                    ) : (
+                      <span>Request Permission from Owner</span>
+                    )}
+                  </Button>
+                </>
               )}
             </Show>
             <Show when="signed-out">
               <SignInButton mode="modal">
                 <Button variant="primary" className="w-full">
-                  Login to Subscribe
+                  Sign in with Gmail (7-Day Free Trial)
                 </Button>
               </SignInButton>
             </Show>

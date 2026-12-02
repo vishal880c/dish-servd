@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import { Button } from "./ui/button";
-import { Cookie, Refrigerator, Sparkles, ShoppingCart } from "lucide-react";
+import { Cookie, Refrigerator, Sparkles, ShoppingCart, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { Show, SignInButton, SignUpButton } from "@clerk/nextjs";
 import HowToCookModal from "./HowToCookModal";
@@ -62,24 +62,51 @@ export default async function Header() {
 
           <Suspense>
             <Show when="signed-in">
+              {user?.isOwner && (
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1 px-2.5 h-8 rounded-full text-xs font-semibold bg-stone-900 text-white hover:bg-stone-800 transition-colors"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-orange-400" />
+                  <span className="hidden sm:inline">Permissions</span>
+                  <span className="sm:hidden">Admin</span>
+                </Link>
+              )}
+
               {/* Pricing Modal with Built-in Trigger */}
               {user && (
-                <PricingModal subscriptionTier={user.subscriptionTier}>
+                <PricingModal
+                  subscriptionTier={user.subscriptionTier}
+                  isOwner={user.isOwner}
+                  proStatus={user.proStatus}
+                  trialDaysLeft={user.trialDaysLeft}
+                  proRequestStatus={user.proRequestStatus}
+                >
                   <Badge
                     variant="outline"
-                    className={`flex h-8 px-3 gap-1.5 rounded-full text-xs font-semibold transition-all ${user.subscriptionTier === "pro"
-                        ? "bg-linear-to-r from-orange-600 to-amber-500 text-white border-none shadow-sm"
+                    className={`flex h-8 px-2.5 sm:px-3 gap-1.5 rounded-full text-xs font-semibold transition-all ${
+                      user.subscriptionTier === "pro"
+                        ? `bg-linear-to-r from-orange-600 to-amber-500 text-white border-none shadow-sm ${
+                            user.proStatus === "trial" ? "cursor-pointer" : ""
+                          }`
                         : "bg-stone-200/50 text-stone-600 border-stone-200 cursor-pointer hover:bg-stone-300/50 hover:border-stone-300"
-                      }`}
+                    }`}
                   >
                     <Sparkles
-                      className={`h-3 w-3 ${user.subscriptionTier === "pro"
+                      className={`h-3 w-3 ${
+                        user.subscriptionTier === "pro"
                           ? "text-white fill-white/20"
                           : "text-stone-500"
-                        }`}
+                      }`}
                     />
                     <span>
-                      {user.subscriptionTier === "pro" ? "Pro Chef" : "Free Plan"}
+                      {user.isOwner ||
+                      user.proStatus === "paid" ||
+                      user.proStatus === "approved"
+                        ? "Pro Chef"
+                        : user.proStatus === "trial"
+                        ? `Pro (${user.trialDaysLeft}d)`
+                        : "Free Plan"}
                     </span>
                   </Badge>
                 </PricingModal>

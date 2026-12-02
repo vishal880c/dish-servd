@@ -5,30 +5,18 @@ import { SignUpButton } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { checkUser } from "@/lib/checkUser";
 import { SITE_STATS, FEATURES, HOW_IT_WORKS_STEPS } from "@/lib/data";
 import PricingSection from "@/components/PricingSection";
 import Link from "next/link";
 
 export default async function LandingPage() {
-  let subscriptionTier = "free";
-  try {
-    const user = await currentUser();
-    if (
-      user?.publicMetadata?.subscriptionTier === "pro" ||
-      user?.unsafeMetadata?.subscriptionTier === "pro"
-    ) {
-      subscriptionTier = "pro";
-    } else {
-      const authObj = await auth();
-      if (typeof authObj?.has === "function") {
-        subscriptionTier = authObj.has({ plan: "pro" }) ? "pro" : "free";
-      }
-    }
-  } catch (err) {
-    // Unauthenticated visitors or environments without billing enabled default to free tier
-    subscriptionTier = "free";
-  }
+  const user = await checkUser();
+  const subscriptionTier = user?.subscriptionTier || "free";
+  const isOwner = Boolean(user?.isOwner);
+  const proStatus = user?.proStatus || "free";
+  const trialDaysLeft = user?.trialDaysLeft ?? 0;
+  const proRequestStatus = user?.proRequestStatus || "none";
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
@@ -230,7 +218,13 @@ export default async function LandingPage() {
 
       {/* Pricing - Now Using Component */}
       <section className="py-24 px-4">
-        <PricingSection subscriptionTier={subscriptionTier} />
+        <PricingSection
+          subscriptionTier={subscriptionTier}
+          isOwner={isOwner}
+          proStatus={proStatus}
+          trialDaysLeft={trialDaysLeft}
+          proRequestStatus={proRequestStatus}
+        />
       </section>
     </div>
   );

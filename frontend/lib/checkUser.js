@@ -1,10 +1,12 @@
 import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { auth, currentUser, clerkClient } from "@clerk/nextjs/server";
 import { isStrapiEnabled, strapiFetch } from "@/lib/strapi";
+import { evaluateProAccess, getUserPrimaryEmail } from "@/lib/proAccess";
 
 /**
- * Resolves the signed-in user once per React server request and optionally syncs with Strapi.
+ * Resolves the signed-in user once per React server request, applies 7-day/owner Pro rules,
+ * and optionally syncs with Strapi.
  */
 export const checkUser = cache(async () => {
   try {
@@ -14,18 +16,12 @@ export const checkUser = cache(async () => {
       return null;
     }
 
-    // Check if user has Pro plan safely
-    let subscriptionTier = "free";
-    if (
-      user.publicMetadata?.subscriptionTier === "pro" ||
-      user.unsafeMetadata?.subscriptionTier === "pro"
-    ) {
-      subscriptionTier = "pro";
-    } else {
+    let hasPaidClerkPlan = false;
+    if (!user.publicMetadata?.proApproved) {
       try {
         const authObj = await auth();
         if (typeof authObj?.has === "function") {
-          subscriptionTier = authObj.has({ plan: "pro" }) ? "pro" : "free";
+          hasPaidClerkPlan = Boolean(authObj.has({ plan: "pro" }));
         }
       } catch (authError) {
         unstable_rethrow(authError);
@@ -33,7 +29,28 @@ export const checkUser = cache(async () => {
       }
     }
 
-    const email = user.emailAddresses?.[0]?.emailAddress || "";
+    const access = evaluateProAccess(user, hasPaidClerkPlan);
+
+    // Lock the 7-day trial start date onto the user's Clerk metadata once
+    if (
+      !access.isOwner &&
+      !user.publicMetadata?.trialStartedAt &&
+      access.trialStartedAt
+    ) {
+      try {
+        const client = await clerkClient();
+        await client.users.updateUserMetadata(user.id, {
+          publicMetadata: {
+            ...(user.publicMetadata || {}),
+            trialStartedAt: access.trialStartedAt,
+          },
+        });
+      } catch (metaErr) {
+        console.warn("Could not persist trialStartedAt:", metaErr.message);
+      }
+    }
+
+    const email = getUserPrimaryEmail(user);
     const username =
       user.username || (email ? email.split("@")[0] : "user");
 
@@ -45,7 +62,11 @@ export const checkUser = cache(async () => {
       firstName: user.firstName || "",
       lastName: user.lastName || "",
       imageUrl: user.imageUrl || "",
-      subscriptionTier,
+      subscriptionTier: access.subscriptionTier,
+      isOwner: access.isOwner,
+      proStatus: access.proStatus,
+      trialDaysLeft: access.trialDaysLeft,
+      proRequestStatus: access.proRequestStatus,
     };
 
     if (!isStrapiEnabled()) {
@@ -67,20 +88,22 @@ export const checkUser = cache(async () => {
       if (existingUserData.length > 0) {
         const existingUser = existingUserData[0];
 
-        const effectiveTier =
-          subscriptionTier === "pro" || existingUser.subscriptionTier === "pro"
-            ? "pro"
-            : "free";
-
-        if (subscriptionTier === "pro" && existingUser.subscriptionTier !== "pro") {
+        if (existingUser.subscriptionTier !== access.subscriptionTier) {
           await strapiFetch(`/api/users/${existingUser.id}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ subscriptionTier: "pro" }),
+            body: JSON.stringify({ subscriptionTier: access.subscriptionTier }),
           });
         }
 
-        return { ...existingUser, subscriptionTier: effectiveTier };
+        return {
+          ...existingUser,
+          subscriptionTier: access.subscriptionTier,
+          isOwner: access.isOwner,
+          proStatus: access.proStatus,
+          trialDaysLeft: access.trialDaysLeft,
+          proRequestStatus: access.proRequestStatus,
+        };
       }
 
       const rolesResponse = await strapiFetch("/api/users-permissions/roles");
@@ -108,7 +131,7 @@ export const checkUser = cache(async () => {
         firstName: user.firstName || "",
         lastName: user.lastName || "",
         imageUrl: user.imageUrl || "",
-        subscriptionTier,
+        subscriptionTier: access.subscriptionTier,
       };
 
       const newUserResponse = await strapiFetch("/api/users", {
@@ -122,7 +145,14 @@ export const checkUser = cache(async () => {
       }
 
       const newUser = await newUserResponse.json();
-      return newUser || fallbackUser;
+      return {
+        ...(newUser || fallbackUser),
+        subscriptionTier: access.subscriptionTier,
+        isOwner: access.isOwner,
+        proStatus: access.proStatus,
+        trialDaysLeft: access.trialDaysLeft,
+        proRequestStatus: access.proRequestStatus,
+      };
     } catch (strapiError) {
       console.warn("⚠️ Strapi sync warning in checkUser:", strapiError.message);
       return fallbackUser;

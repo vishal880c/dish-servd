@@ -5,6 +5,7 @@ import arcjet, { shield, detectBot } from "@arcjet/next";
 const isProtectedRoute = createRouteMatcher([
   "/recipes",
   "/pantry(.*)",
+  "/admin(.*)",
 ]);
 
 const hasValidArcjetKey = Boolean(
