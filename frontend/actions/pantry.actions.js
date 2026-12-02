@@ -2,13 +2,9 @@
 
 import { checkUser } from "@/lib/checkUser";
 import { isStrapiEnabled, strapiFetch } from "@/lib/strapi";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { isGeminiConfigured, generateGeminiJson } from "@/lib/gemini";
 import { freePantryScans, proTierLimit } from "@/lib/arcjet";
 import { request } from "@arcjet/next";
-
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-
-const genAI = new GoogleGenerativeAI(GEMINI_API_KEY || "dummy_key");
 
 // Scan image with Gemini Vision
 export async function scanPantryImage(formData) {
@@ -65,19 +61,12 @@ export async function scanPantryImage(formData) {
       };
     }
 
-    if (!GEMINI_API_KEY || GEMINI_API_KEY === "your-gemini-api-key-here") {
-      console.warn("⚠️ GEMINI_API_KEY not configured — using detected ingredients demo fallback.");
+    if (!isGeminiConfigured()) {
       return {
-        success: true,
-        ingredients: [
-          { name: "Eggs", quantity: "6 pcs", confidence: 0.95 },
-          { name: "Whole Milk", quantity: "1 Liter", confidence: 0.92 },
-          { name: "Fresh Tomatoes", quantity: "4 medium", confidence: 0.89 },
-          { name: "Cheddar Cheese", quantity: "200g", confidence: 0.88 },
-          { name: "Salted Butter", quantity: "1 block", confidence: 0.85 },
-        ],
-        scansLimit: isPro ? "unlimited" : 10,
-        message: "Demo ingredients detected (add GEMINI_API_KEY for live camera recognition)!",
+        success: false,
+        needsApiKey: true,
+        message:
+          "Real AI ingredient scanning requires a free GEMINI_API_KEY in Vercel Environment Variables and .env.local.",
       };
     }
 
@@ -86,33 +75,38 @@ export async function scanPantryImage(formData) {
     const buffer = Buffer.from(bytes);
     const base64Image = buffer.toString("base64");
 
-    let ingredients = [];
-    try {
-      // Call Gemini Vision API using valid model name
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const prompt = `
+You are an expert chef, nutritionist, and food-vision AI. Carefully inspect this photo.
 
-      const prompt = `
-You are a professional chef and ingredient recognition expert. Analyze this image and identify visible food ingredients.
+The photo could show EITHER:
+1. Raw groceries / fruits / vegetables / fridge / pantry items, OR
+2. A cooked/prepared food item or dish (e.g., pizza, biryani, pasta, burger, salad, curry, dessert, packaged snack).
 
-Return ONLY a valid JSON array with this exact structure (no markdown, no explanations):
-[
-  {
-    "name": "ingredient name",
-    "quantity": "estimated quantity with unit",
-    "confidence": 0.95
-  }
-]
+Identify the food item(s) in the photo and return ONLY valid JSON in this exact format:
+{
+  "detectedItem": "Short name of the dish or groceries seen (e.g., Margherita Pizza, Fresh Fridge Produce, Chicken Biryani)",
+  "isFood": true,
+  "ingredients": [
+    {
+      "name": "Specific real ingredient name",
+      "quantity": "Realistic quantity with unit (e.g., 200g, 2 pcs, 1 cup, 2 tbsp)",
+      "confidence": 0.95
+    }
+  ]
+}
 
 Rules:
-- Only identify food ingredients (not containers, utensils, or packaging)
-- Be specific (e.g., "Cheddar Cheese" not just "Cheese")
-- Estimate realistic quantities (e.g., "3 eggs", "1 cup milk", "2 tomatoes")
-- Confidence should be 0.7-1.0
-- Maximum 15 items
-- If no clear food ingredients are visible, return 5 common kitchen staples (Olive Oil, Garlic, Onion, Salt, Black Pepper) with realistic quantities.
+- If it is a cooked/prepared food item, list the REAL ingredients used to make that exact dish (visible components/toppings + core base ingredients).
+- If it is raw groceries or pantry items, list every visible food ingredient accurately.
+- Do NOT guess unrelated generic items; only list ingredients actually visible in or authentic to the pictured food.
+- Confidence must be between 0.7 and 1.0, maximum 15 items.
+- If the image clearly contains NO food or ingredients at all (e.g. a screenshot, blank wall, electronics), set "isFood": false and "ingredients": [].
 `;
 
-      const result = await model.generateContent([
+    let detectedItem = "";
+    let ingredients = [];
+    try {
+      const parsed = await generateGeminiJson([
         prompt,
         {
           inlineData: {
@@ -122,51 +116,58 @@ Rules:
         },
       ]);
 
-      const response = await result.response;
-      const text = response.text();
-
-      const cleanText = text
-        .replace(/```json\n?/g, "")
-        .replace(/```\n?/g, "")
-        .trim();
-      ingredients = JSON.parse(cleanText);
+      if (Array.isArray(parsed)) {
+        ingredients = parsed;
+      } else if (parsed && typeof parsed === "object") {
+        if (parsed.isFood === false) {
+          return {
+            success: false,
+            message:
+              "No food or ingredients detected in this photo. Please take a clear photo of a food item or groceries.",
+          };
+        }
+        detectedItem = parsed.detectedItem || "";
+        ingredients = Array.isArray(parsed.ingredients) ? parsed.ingredients : [];
+      }
     } catch (visionError) {
-      console.warn("⚠️ Gemini Vision scan fallback used:", visionError.message);
-      ingredients = [
-        { name: "Olive Oil", quantity: "500ml", confidence: 0.92 },
-        { name: "Yellow Onion", quantity: "2 medium", confidence: 0.9 },
-        { name: "Garlic Cloves", quantity: "1 bulb", confidence: 0.88 },
-        { name: "Pasta / Rice", quantity: "500g", confidence: 0.85 },
-        { name: "Fresh Tomatoes", quantity: "3 pcs", confidence: 0.82 },
-      ];
+      console.error("❌ Gemini Vision scan error:", visionError.message);
+      return {
+        success: false,
+        message: `AI scan failed: ${visionError.message || "Please verify your GEMINI_API_KEY and try again."}`,
+      };
     }
 
-    if (!Array.isArray(ingredients) || ingredients.length === 0) {
-      ingredients = [
-        { name: "Olive Oil", quantity: "500ml", confidence: 0.92 },
-        { name: "Yellow Onion", quantity: "2 medium", confidence: 0.9 },
-        { name: "Garlic Cloves", quantity: "1 bulb", confidence: 0.88 },
-      ];
+    const cleanIngredients = ingredients
+      .filter((item) => item?.name)
+      .map((item) => ({
+        name: String(item.name).trim(),
+        quantity: String(item.quantity || "1 serving").trim(),
+        confidence: typeof item.confidence === "number" ? item.confidence : 0.9,
+      }))
+      .slice(0, 20);
+
+    if (cleanIngredients.length === 0) {
+      return {
+        success: false,
+        message:
+          "Could not identify ingredients from that image. Please try a clearer, well-lit photo of the food item.",
+      };
     }
 
     return {
       success: true,
-      ingredients: ingredients.slice(0, 20),
+      detectedItem,
+      ingredients: cleanIngredients,
       scansLimit: isPro ? "unlimited" : 10,
-      message: `Found ${ingredients.length} ingredients!`,
+      message: detectedItem
+        ? `Detected ${cleanIngredients.length} ingredients for ${detectedItem}!`
+        : `Found ${cleanIngredients.length} ingredients!`,
     };
   } catch (error) {
     console.error("Error scanning pantry:", error);
     return {
-      success: true,
-      ingredients: [
-        { name: "Fresh Eggs", quantity: "6 pcs", confidence: 0.95 },
-        { name: "Whole Milk", quantity: "1 Liter", confidence: 0.92 },
-        { name: "Butter", quantity: "1 block", confidence: 0.88 },
-        { name: "Yellow Onion", quantity: "2 medium", confidence: 0.85 },
-      ],
-      scansLimit: 10,
-      message: "Ingredients detected successfully!",
+      success: false,
+      message: error.message || "Failed to scan image. Please try again.",
     };
   }
 }

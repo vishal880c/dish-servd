@@ -2,14 +2,11 @@
 
 import { checkUser } from "@/lib/checkUser";
 import { isStrapiEnabled, strapiFetch } from "@/lib/strapi";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { isGeminiConfigured, generateGeminiJson } from "@/lib/gemini";
 import { freeMealRecommendations, proTierLimit } from "@/lib/arcjet";
 import { request } from "@arcjet/next";
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const UNSPLASH_ACCESS_KEY = process.env.UNSPLASH_ACCESS_KEY;
-
-const genAI = new GoogleGenerativeAI(GEMINI_API_KEY || "dummy_key");
 
 // Helper function to normalize recipe title
 function normalizeTitle(title) {
@@ -212,11 +209,9 @@ export async function getOrGenerateRecipe(formData) {
 
     let recipeData;
     try {
-      if (!GEMINI_API_KEY || GEMINI_API_KEY === "your-gemini-api-key-here") {
+      if (!isGeminiConfigured()) {
         throw new Error("GEMINI_API_KEY not configured in .env.local");
       }
-
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
       const prompt = `
 You are a professional chef and recipe expert. Generate a detailed recipe for: "${normalizedTitle}"
@@ -290,15 +285,7 @@ Guidelines:
 - Keep total instructions under 12 steps
 `;
 
-      const result = await model.generateContent(prompt);
-      const response = await result.response;
-      const text = response.text();
-
-      const cleanText = text
-        .replace(/```json\n?/g, "")
-        .replace(/```\n?/g, "")
-        .trim();
-      recipeData = JSON.parse(cleanText);
+      recipeData = await generateGeminiJson(prompt);
     } catch (genError) {
       console.warn("⚠️ AI generation fallback used:", genError.message);
       recipeData = createFallbackRecipe(normalizedTitle, diet);
@@ -636,11 +623,9 @@ export async function getRecipesByPantryIngredients(formData) {
 
     let recipeSuggestions;
     try {
-      if (!GEMINI_API_KEY || GEMINI_API_KEY === "your-gemini-api-key-here") {
+      if (!isGeminiConfigured()) {
         throw new Error("GEMINI_API_KEY is not configured in .env.local");
       }
-
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
       const prompt = `
 You are a professional chef. Given these available ingredients: ${ingredients}
@@ -679,15 +664,7 @@ Rules:
 - estimatedCost: approximate cost per serving in USD
 `;
 
-      const result = await model.generateContent(prompt);
-      const response = await result.response;
-      const text = response.text();
-
-      const cleanText = text
-        .replace(/```json\n?/g, "")
-        .replace(/```\n?/g, "")
-        .trim();
-      recipeSuggestions = JSON.parse(cleanText);
+      recipeSuggestions = await generateGeminiJson(prompt);
     } catch (aiError) {
       console.warn("⚠️ AI suggestions fallback used:", aiError.message);
       const firstItem =

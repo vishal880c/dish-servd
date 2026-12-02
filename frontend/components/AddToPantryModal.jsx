@@ -27,12 +27,14 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
   const [activeTab, setActiveTab] = useState("scan");
   const [selectedImage, setSelectedImage] = useState(null);
   const [scannedIngredients, setScannedIngredients] = useState([]);
+  const [detectedItem, setDetectedItem] = useState("");
   const [manualItem, setManualItem] = useState({ name: "", quantity: "" });
 
   // Scan image
   const {
     loading: scanning,
     data: scanData,
+    setData: setScanData,
     fn: scanImage,
   } = useFetch(scanPantryImage);
 
@@ -54,11 +56,14 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
   const handleImageSelect = (file) => {
     setSelectedImage(file);
     setScannedIngredients([]); // Reset when new image selected
+    setDetectedItem("");
+    setScanData(undefined);
   };
 
   // Scan image
   const handleScan = async () => {
     if (!selectedImage) return;
+    setScanData(undefined);
     const formData = new FormData();
     formData.append("image", selectedImage);
     await scanImage(formData);
@@ -68,6 +73,7 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
   useEffect(() => {
     if (scanData?.success && scanData?.ingredients) {
       setScannedIngredients(scanData.ingredients);
+      setDetectedItem(scanData.detectedItem || "");
       toast.success(scanData.message || `Found ${scanData.ingredients.length} ingredients!`);
     } else if (scanData && !scanData.success) {
       toast.error(scanData.message || "Failed to scan ingredients");
@@ -91,6 +97,8 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
     setActiveTab("scan");
     setSelectedImage(null);
     setScannedIngredients([]);
+    setDetectedItem("");
+    setScanData(undefined);
     setManualItem({ name: "", quantity: "" });
     onClose();
   };
@@ -189,6 +197,18 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
                   loading={scanning}
                 />
 
+                {scanData && !scanData.success && !scanning && (
+                  <div className="p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm space-y-1">
+                    <p className="font-semibold">Could not scan food items</p>
+                    <p>{scanData.message}</p>
+                    {scanData.needsApiKey && (
+                      <p className="text-xs text-amber-800 pt-1">
+                        Create a free API key at Google AI Studio (aistudio.google.com/app/apikey), add <code className="font-mono bg-amber-100 px-1 rounded">GEMINI_API_KEY</code> in Vercel Project Settings → Environment Variables, and redeploy.
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {selectedImage && !scanning && (
                   <Button
                     onClick={handleScan}
@@ -215,10 +235,12 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-lg font-bold text-stone-900">
-                      Review Detected Items
+                      {detectedItem
+                        ? `Ingredients for ${detectedItem}`
+                        : "Review Detected Items"}
                     </h3>
                     <p className="text-sm text-stone-600">
-                      Found {scannedIngredients.length} ingredients
+                      Found {scannedIngredients.length} real ingredients
                     </p>
                   </div>
                   <Button
@@ -226,7 +248,9 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
                     size="sm"
                     onClick={() => {
                       setScannedIngredients([]);
+                      setDetectedItem("");
                       setSelectedImage(null);
+                      setScanData(undefined);
                     }}
                     className="gap-2"
                   >
