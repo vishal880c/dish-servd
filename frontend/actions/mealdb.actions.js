@@ -209,29 +209,63 @@ export async function getMealsByCategory(category) {
   }
 }
 
-// Get meals by area (uses MealDB first, then AI traditional dishes so EVERY country has real food)
+// Get meals by area (resolves strArea -> strCountry for TheMealDB, with AI traditional dishes fallback)
 export async function getMealsByArea(area) {
   const formattedArea = formatAreaName(area);
+  const normalizeAreaKey = (str) =>
+    String(str || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+
+  const targetKey = normalizeAreaKey(formattedArea);
+
+  let matchedArea = null;
   try {
-    const data = await fetchMealDB(`/filter.php?a=${encodeURIComponent(formattedArea)}`, 86400);
-    if (Array.isArray(data.meals) && data.meals.length > 0) {
-      return {
-        success: true,
-        meals: data.meals,
-        area: formattedArea,
-        source: "mealdb",
-      };
+    const { areas } = await getAreas();
+    matchedArea =
+      areas.find(
+        (a) =>
+          normalizeAreaKey(a.strArea) === targetKey ||
+          normalizeAreaKey(a.strCountry) === targetKey
+      ) || null;
+  } catch {
+    // ignore area list lookup errors
+  }
+
+  const candidates = Array.from(
+    new Set(
+      [matchedArea?.strCountry, matchedArea?.strArea, formattedArea].filter(Boolean)
+    )
+  );
+
+  for (const candidate of candidates) {
+    try {
+      const data = await fetchMealDB(
+        `/filter.php?a=${encodeURIComponent(candidate)}`,
+        86400
+      );
+      if (Array.isArray(data.meals) && data.meals.length > 0) {
+        return {
+          success: true,
+          meals: data.meals,
+          area: matchedArea?.strArea || formattedArea,
+          country: matchedArea?.strCountry || candidate,
+          source: "mealdb",
+        };
+      }
+    } catch (error) {
+      console.warn(`MealDB area lookup failed for ${candidate}:`, error.message);
     }
-  } catch (error) {
-    console.warn(`MealDB area lookup failed for ${formattedArea}:`, error.message);
   }
 
   // Country not yet populated in MealDB → serve authentic traditional dishes for that country
-  const countryMeals = await getCachedAiCountryMeals(formattedArea);
+  const countryLabel = matchedArea?.strCountry || formattedArea;
+  const countryMeals = await getCachedAiCountryMeals(countryLabel);
   return {
     success: true,
     meals: countryMeals,
-    area: formattedArea,
+    area: matchedArea?.strArea || formattedArea,
+    country: countryLabel,
     source: "ai",
   };
 }
