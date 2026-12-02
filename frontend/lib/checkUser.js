@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { isStrapiEnabled, strapiFetch } from "@/lib/strapi";
 
@@ -27,6 +28,7 @@ export const checkUser = cache(async () => {
           subscriptionTier = authObj.has({ plan: "pro" }) ? "pro" : "free";
         }
       } catch (authError) {
+        unstable_rethrow(authError);
         console.warn("Could not check Clerk billing plan:", authError.message);
       }
     }
@@ -126,6 +128,7 @@ export const checkUser = cache(async () => {
       return fallbackUser;
     }
   } catch (globalError) {
+    unstable_rethrow(globalError);
     console.error("❌ Unexpected error in checkUser:", globalError.message);
     return null;
   }
