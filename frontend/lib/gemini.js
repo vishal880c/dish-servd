@@ -1,9 +1,10 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const PREFERRED_FLASH_MODELS = [
-  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
-  "gemini-2.5-flash",
+  "gemini-flash-latest",
+  "gemini-3.8-flash",
 ];
 
 let discoveredModelCache = null;
@@ -82,15 +83,21 @@ export async function generateGeminiJson(contents, generationConfig = {}) {
       return parseJsonFromText(text);
     } catch (err) {
       lastError = err;
-      const msg = err?.message || "";
-      const isModelIssue =
+      const msg = (err?.message || "").toLowerCase();
+      const shouldTryNext =
         msg.includes("404") ||
+        msg.includes("503") ||
+        msg.includes("429") ||
         msg.includes("not found") ||
-        msg.includes("not supported");
-      if (!isModelIssue) {
+        msg.includes("not supported") ||
+        msg.includes("no longer available") ||
+        msg.includes("service unavailable") ||
+        msg.includes("high demand") ||
+        msg.includes("overloaded");
+      if (!shouldTryNext) {
         throw err;
       }
-      console.warn(`Gemini model ${modelName} unavailable, trying next:`, msg);
+      console.warn(`Gemini model ${modelName} unavailable, trying next:`, err?.message);
     }
   }
 
