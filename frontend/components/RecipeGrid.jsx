@@ -16,14 +16,14 @@ export default function RecipeGrid({
 
   useEffect(() => {
     if (value) {
-      // Capitalize first letter for API call
-      const formattedValue = value.charAt(0).toUpperCase() + value.slice(1);
+      const decoded = decodeURIComponent(value).replace(/-/g, " ").trim();
+      const formattedValue = decoded.charAt(0).toUpperCase() + decoded.slice(1);
       fetchMeals(formattedValue);
     }
   }, [value]);
 
   const meals = data?.meals || [];
-  const displayName = value?.replace(/-/g, " "); // Convert "saudi-arabian" to "saudi arabian"
+  const displayName = decodeURIComponent(value || "").replace(/-/g, " "); // Convert "saudi-arabian" to "saudi arabian"
 
   return (
     <div className="min-h-screen bg-stone-50 pt-14 pb-16 px-4">
@@ -54,7 +54,7 @@ export default function RecipeGrid({
         </div>
 
         {/* Loading State */}
-        {loading && (
+        {(loading || data === undefined) && (
           <div className="flex flex-col justify-center items-center py-20">
             <Loader2 className="w-10 h-10 text-orange-600 animate-spin mb-4" />
             <p className="text-stone-500">Loading recipes...</p>
@@ -64,14 +64,14 @@ export default function RecipeGrid({
         {/* Meals Grid - Using RecipeCard */}
         {!loading && meals.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {meals.map((meal) => (
-              <RecipeCard key={meal.idMeal} recipe={meal} variant="grid" />
+            {meals.map((meal, index) => (
+              <RecipeCard key={meal.idMeal || index} recipe={meal} variant="grid" />
             ))}
           </div>
         )}
 
         {/* Empty State */}
-        {!loading && meals.length === 0 && (
+        {!loading && data !== undefined && meals.length === 0 && (
           <div className="text-center py-20">
             <div className="text-6xl mb-4">🍽️</div>
             <h3 className="text-2xl font-bold text-stone-900 mb-2">

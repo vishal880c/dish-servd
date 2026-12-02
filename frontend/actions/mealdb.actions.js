@@ -1,6 +1,116 @@
 "use server";
 
+import { unstable_cache } from "next/cache";
+import { isGeminiConfigured, generateGeminiJson } from "@/lib/gemini";
+
 const MEALDB_BASE = "https://www.themealdb.com/api/json/v1/1";
+
+function formatAreaName(rawArea) {
+  return decodeURIComponent(rawArea || "")
+    .replace(/-/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ");
+}
+
+function createCountryFallbackMeals(areaName) {
+  const clean = areaName || "Traditional";
+  return [
+    {
+      idMeal: `ai-${clean}-1`,
+      title: `Traditional ${clean} Spiced Rice Platter`,
+      description: `Fragrant seasoned rice cooked in authentic ${clean} style with aromatic spices and herbs.`,
+      category: "dinner",
+      cuisine: clean.toLowerCase(),
+    },
+    {
+      idMeal: `ai-${clean}-2`,
+      title: `Classic ${clean} Slow-Simmered Stew`,
+      description: `Hearty homemade ${clean} stew simmered with tender vegetables, garlic, and regional spices.`,
+      category: "dinner",
+      cuisine: clean.toLowerCase(),
+    },
+    {
+      idMeal: `ai-${clean}-3`,
+      title: `Authentic ${clean} Grilled Skewers`,
+      description: `Marinated and flame-grilled skewers seasoned in traditional ${clean} spices.`,
+      category: "lunch",
+      cuisine: clean.toLowerCase(),
+    },
+    {
+      idMeal: `ai-${clean}-4`,
+      title: `Crispy ${clean} Stuffed Flatbread`,
+      description: `Golden pan-baked flatbread filled with savory herbs and traditional ${clean} flavors.`,
+      category: "snack",
+      cuisine: clean.toLowerCase(),
+    },
+    {
+      idMeal: `ai-${clean}-5`,
+      title: `${clean} Homestyle Lentil & Herb Soup`,
+      description: `Warming soup made with lentils, fresh herbs, and classic ${clean} tempering.`,
+      category: "lunch",
+      cuisine: clean.toLowerCase(),
+    },
+    {
+      idMeal: `ai-${clean}-6`,
+      title: `Sweet ${clean} Spiced Dessert`,
+      description: `A beloved traditional ${clean} sweet treat infused with cardamom, nuts, and honey.`,
+      category: "dessert",
+      cuisine: clean.toLowerCase(),
+    },
+  ];
+}
+
+const getCachedAiCountryMeals = unstable_cache(
+  async (areaName) => {
+    if (!isGeminiConfigured()) {
+      return createCountryFallbackMeals(areaName);
+    }
+
+    try {
+      const prompt = `
+You are a world-renowned culinary historian and chef.
+List 8 famous, authentic, traditional dishes specifically from "${areaName}" cuisine.
+
+Return ONLY a valid JSON array with this exact structure (no markdown, no explanations):
+[
+  {
+    "title": "Authentic dish name (e.g. Kabuli Pulao, Mantu, Bolani)",
+    "description": "Brief 1-sentence description of this traditional ${areaName} dish",
+    "category": "breakfast|lunch|dinner|snack|dessert"
+  }
+]
+
+Rules:
+- Every dish MUST be a genuine traditional dish from ${areaName} food culture.
+- Keep titles concise, recognizable, and suitable for looking up a full recipe.
+- Include a mix of main courses, street foods/snacks, and desserts if applicable.
+`;
+      const dishes = await generateGeminiJson(prompt);
+      if (Array.isArray(dishes) && dishes.length > 0) {
+        return dishes
+          .filter((d) => d?.title)
+          .slice(0, 8)
+          .map((d, idx) => ({
+            idMeal: `ai-${areaName.toLowerCase().replace(/\s+/g, "-")}-${idx + 1}`,
+            title: String(d.title).trim(),
+            description: String(d.description || `Authentic ${areaName} specialty dish.`).trim(),
+            category: String(d.category || "dinner").toLowerCase(),
+            cuisine: areaName.toLowerCase(),
+          }));
+      }
+    } catch (aiErr) {
+      console.warn(`AI country dishes fallback for ${areaName}:`, aiErr.message);
+    }
+
+    return createCountryFallbackMeals(areaName);
+  },
+  ["ai-country-meals-v1"],
+  { revalidate: 604800 }
+);
 
 /**
  * Fetches JSON from TheMealDB with ISR caching and a 5s timeout so slow networks never stall SSR.
@@ -82,11 +192,12 @@ export async function getAreas() {
 // Get meals by category
 export async function getMealsByCategory(category) {
   try {
-    const data = await fetchMealDB(`/filter.php?c=${encodeURIComponent(category)}`, 86400);
+    const cleanCategory = decodeURIComponent(category || "").trim();
+    const data = await fetchMealDB(`/filter.php?c=${encodeURIComponent(cleanCategory)}`, 86400);
     return {
       success: true,
       meals: data.meals || [],
-      category,
+      category: cleanCategory,
     };
   } catch (error) {
     console.error("Error fetching meals by category:", error);
@@ -98,21 +209,29 @@ export async function getMealsByCategory(category) {
   }
 }
 
-// Get meals by area
+// Get meals by area (uses MealDB first, then AI traditional dishes so EVERY country has real food)
 export async function getMealsByArea(area) {
+  const formattedArea = formatAreaName(area);
   try {
-    const data = await fetchMealDB(`/filter.php?a=${encodeURIComponent(area)}`, 86400);
-    return {
-      success: true,
-      meals: data.meals || [],
-      area,
-    };
+    const data = await fetchMealDB(`/filter.php?a=${encodeURIComponent(formattedArea)}`, 86400);
+    if (Array.isArray(data.meals) && data.meals.length > 0) {
+      return {
+        success: true,
+        meals: data.meals,
+        area: formattedArea,
+        source: "mealdb",
+      };
+    }
   } catch (error) {
-    console.error("Error fetching meals by area:", error);
-    return {
-      success: true,
-      meals: [],
-      area,
-    };
+    console.warn(`MealDB area lookup failed for ${formattedArea}:`, error.message);
   }
+
+  // Country not yet populated in MealDB → serve authentic traditional dishes for that country
+  const countryMeals = await getCachedAiCountryMeals(formattedArea);
+  return {
+    success: true,
+    meals: countryMeals,
+    area: formattedArea,
+    source: "ai",
+  };
 }

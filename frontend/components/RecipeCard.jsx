@@ -94,8 +94,13 @@ export default function RecipeCard({ recipe, variant = "default" }) {
             </div>
           ) : (
             // Fallback gradient background when no image
-            <div className="relative aspect-square bg-gradient-to-br from-orange-400 via-amber-400 to-yellow-400 flex items-center justify-center">
-              <ChefHat className="w-20 h-20 text-white/30" />
+            <div className="relative aspect-square bg-gradient-to-br from-orange-400 via-amber-400 to-yellow-400 flex flex-col items-center justify-center p-4">
+              <ChefHat className="w-20 h-20 text-white/40" />
+              {data.category && (
+                <Badge className="mt-2 bg-white/90 text-orange-700 border-none capitalize text-xs">
+                  {data.category}
+                </Badge>
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
             </div>
           )}
@@ -105,6 +110,11 @@ export default function RecipeCard({ recipe, variant = "default" }) {
             <CardTitle className="text-lg font-bold text-stone-900 group-hover:text-orange-600 transition-colors line-clamp-2">
               {data.title}
             </CardTitle>
+            {!data.showImage && data.description && (
+              <CardDescription className="text-xs text-stone-500 line-clamp-2 mt-1">
+                {data.description}
+              </CardDescription>
+            )}
           </CardHeader>
         </Card>
       </Link>
