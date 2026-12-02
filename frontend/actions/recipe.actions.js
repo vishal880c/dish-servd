@@ -599,6 +599,7 @@ export async function getRecipesByPantryIngredients(formData) {
     const isPro = user?.subscriptionTier === "pro";
 
     let ingredients = "";
+    let pantryData = { data: [] };
     if (formData?.get) {
       ingredients = formData.get("ingredients") || "";
     }
@@ -615,23 +616,33 @@ export async function getRecipesByPantryIngredients(formData) {
 
         if (decision.isDenied()) {
           if (decision.reason.isRateLimit()) {
-            throw new Error(
-              `Monthly AI recipe limit reached. ${
+            return {
+              success: false,
+              rateLimited: true,
+              message: `Monthly AI recipe limit reached. ${
                 isPro ? "Please contact support." : "Upgrade to Pro!"
-              }`
-            );
+              }`,
+            };
           }
-          throw new Error("Request denied");
+          return {
+            success: false,
+            message: "Request denied by security policy.",
+          };
         }
       } catch (arcjetErr) {
-        if (arcjetErr.message.includes("Monthly AI recipe limit")) throw arcjetErr;
+        if (arcjetErr.message.includes("Monthly AI recipe limit")) {
+          return {
+            success: false,
+            rateLimited: true,
+            message: arcjetErr.message,
+          };
+        }
         console.warn("Arcjet check skipped in dev:", arcjetErr.message);
       }
     }
 
     if (!ingredients) {
       // Get user's pantry items from Strapi if available
-      let pantryData = { data: [] };
       if (user && STRAPI_API_TOKEN && STRAPI_API_TOKEN !== "your-strapi-api-token-here") {
         try {
           const pantryResponse = await fetch(
@@ -717,7 +728,10 @@ Rules:
       recipeSuggestions = JSON.parse(cleanText);
     } catch (aiError) {
       console.warn("⚠️ AI suggestions fallback used:", aiError.message);
-      const firstItem = pantryData.data[0]?.name || "Pantry";
+      const firstItem =
+        pantryData?.data?.[0]?.name ||
+        ingredients.split(",")[0]?.trim() ||
+        "Pantry";
       recipeSuggestions = [
         {
           title: `${firstItem} Stir Fry`,
@@ -773,7 +787,10 @@ Rules:
     };
   } catch (error) {
     console.error("❌ Error in getRecipesByPantryIngredients:", error);
-    throw new Error(error.message || "Failed to get recipe suggestions");
+    return {
+      success: false,
+      message: error.message || "Failed to get recipe suggestions",
+    };
   }
 }
 

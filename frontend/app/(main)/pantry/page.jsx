@@ -25,6 +25,12 @@ import {
 import { toast } from "sonner";
 import AddToPantryModal from "@/components/AddToPantryModal";
 import PricingModal from "@/components/PricingModal";
+import {
+  getPantryList,
+  addItemsToPantryStore,
+  deleteItemFromPantryStore,
+  updateItemInPantryStore,
+} from "@/lib/pantryStore";
 
 export default function PantryPage() {
   const [items, setItems] = useState([]);
@@ -53,44 +59,27 @@ export default function PantryPage() {
     fn: updateItem,
   } = useFetch(updatePantryItem);
 
-  // Load items on mount (with local persistence fallback)
+  // Load items on mount and listen to real-time store updates
   useEffect(() => {
-    try {
-      const local = localStorage.getItem("servd_pantry_items");
-      if (local) {
-        const parsed = JSON.parse(local);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setItems(parsed);
-        }
-      }
-    } catch {
-      // ignore
-    }
+    setItems(getPantryList());
+
+    const handleUpdate = () => {
+      setItems(getPantryList());
+    };
+    window.addEventListener("pantryListUpdated", handleUpdate);
+
     fetchItems();
+
+    return () => {
+      window.removeEventListener("pantryListUpdated", handleUpdate);
+    };
   }, []);
 
-  // Update items when data arrives
+  // Sync remote Strapi items into local pantry store if available
   useEffect(() => {
     if (itemsData?.success) {
       if (itemsData.items && itemsData.items.length > 0) {
-        setItems(itemsData.items);
-        try {
-          localStorage.setItem("servd_pantry_items", JSON.stringify(itemsData.items));
-        } catch {
-          // ignore
-        }
-      } else {
-        try {
-          const local = localStorage.getItem("servd_pantry_items");
-          if (local) {
-            const parsed = JSON.parse(local);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              setItems(parsed);
-            }
-          }
-        } catch {
-          // ignore
-        }
+        addItemsToPantryStore(itemsData.items);
       }
     }
   }, [itemsData]);
@@ -114,14 +103,7 @@ export default function PantryPage() {
 
   // Handle delete
   const handleDelete = async (itemId) => {
-    const updated = items.filter((i) => i.id !== itemId && i.documentId !== itemId);
-    setItems(updated);
-    try {
-      localStorage.setItem("servd_pantry_items", JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
-
+    deleteItemFromPantryStore(itemId);
     const formData = new FormData();
     formData.append("itemId", itemId);
     await deleteItem(formData);
@@ -138,17 +120,7 @@ export default function PantryPage() {
 
   // Save edit
   const saveEdit = async () => {
-    const updated = items.map((i) =>
-      i.documentId === editingId || i.id === editingId
-        ? { ...i, name: editValues.name, quantity: editValues.quantity }
-        : i
-    );
-    setItems(updated);
-    try {
-      localStorage.setItem("servd_pantry_items", JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
+    updateItemInPantryStore(editingId, editValues.name, editValues.quantity);
     setEditingId(null);
 
     const formData = new FormData();
@@ -167,24 +139,7 @@ export default function PantryPage() {
   // Handle modal success (refresh items)
   const handleModalSuccess = (newItems = []) => {
     if (Array.isArray(newItems) && newItems.length > 0) {
-      setItems((prev) => {
-        const combined = [...newItems, ...prev];
-        const unique = [];
-        const names = new Set();
-        for (const item of combined) {
-          const lower = (item.name || "").toLowerCase();
-          if (lower && !names.has(lower)) {
-            names.add(lower);
-            unique.push(item);
-          }
-        }
-        try {
-          localStorage.setItem("servd_pantry_items", JSON.stringify(unique));
-        } catch {
-          // ignore
-        }
-        return unique;
-      });
+      addItemsToPantryStore(newItems);
     }
     fetchItems();
   };
@@ -306,10 +261,10 @@ export default function PantryPage() {
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
               {items.map((item) => (
                 <div
-                  key={item.documentId}
+                  key={item.documentId || item.id}
                   className="bg-white p-5 border-2 border-stone-200 hover:border-orange-600 hover:shadow-lg transition-all"
                 >
-                  {editingId === item.documentId ? (
+                  {editingId === (item.documentId || item.id) ? (
                     // Edit Mode
                     <div className="space-y-3">
                       <input
@@ -377,7 +332,7 @@ export default function PantryPage() {
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => handleDelete(item.documentId)}
+                            onClick={() => handleDelete(item.documentId || item.id)}
                             disabled={deleting}
                             className="p-2 border-2 border-transparent hover:border-red-600 hover:bg-red-50 transition-all text-stone-600 hover:text-red-600"
                           >
@@ -387,7 +342,7 @@ export default function PantryPage() {
                       </div>
 
                       <div className="text-xs text-stone-400">
-                        Added {new Date(item.createdAt).toLocaleDateString()}
+                        Added {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "Recently"}
                       </div>
                     </div>
                   )}

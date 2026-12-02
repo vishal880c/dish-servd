@@ -21,6 +21,7 @@ import {
   addPantryItemManually,
 } from "@/actions/pantry.actions";
 import { toast } from "sonner";
+import { addItemsToPantryStore } from "@/lib/pantryStore";
 
 export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
   const [activeTab, setActiveTab] = useState("scan");
@@ -97,8 +98,9 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
   // Handle save success
   useEffect(() => {
     if (saveData?.success) {
-      toast.success(saveData.message);
+      toast.success(saveData.message || "Ingredients saved to pantry!");
       const itemsToAdd = saveData.savedItems?.length ? saveData.savedItems : scannedIngredients;
+      addItemsToPantryStore(itemsToAdd);
       handleClose();
       if (onSuccess) onSuccess(itemsToAdd);
     }
@@ -112,9 +114,22 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
       return;
     }
 
+    const currentName = manualItem.name.trim();
+    const currentQuantity = manualItem.quantity.trim();
+
+    // Immediately store to client pantry
+    const immediateItem = {
+      id: Date.now(),
+      documentId: `pantry-${Date.now()}`,
+      name: currentName,
+      quantity: currentQuantity,
+      createdAt: new Date().toISOString(),
+    };
+    addItemsToPantryStore([immediateItem]);
+
     const formData = new FormData();
-    formData.append("name", manualItem.name);
-    formData.append("quantity", manualItem.quantity);
+    formData.append("name", currentName);
+    formData.append("quantity", currentQuantity);
     await addManualItem(formData);
   };
 
@@ -127,8 +142,9 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
         documentId: `pantry-${Date.now()}`,
         name: manualItem.name,
         quantity: manualItem.quantity,
+        createdAt: new Date().toISOString(),
       };
-      setManualItem({ name: "", quantity: "" });
+      addItemsToPantryStore([newItem]);
       handleClose();
       if (onSuccess) onSuccess([newItem]);
     }

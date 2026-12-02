@@ -17,36 +17,30 @@ import useFetch from "@/hooks/use-fetch";
 import { getRecipesByPantryIngredients } from "@/actions/recipe.actions";
 import RecipeCard from "@/components/RecipeCard";
 import PricingModal from "@/components/PricingModal";
+import { getPantryList } from "@/lib/pantryStore";
 
 export default function PantryRecipesPage() {
   const {
     loading,
     data: recipesData,
+    error,
     fn: fetchSuggestions,
   } = useFetch(getRecipesByPantryIngredients);
 
-  console.log(recipesData);
-
-  // Load suggestions on mount
-  useEffect(() => {
-    let localIngredients = "";
-    try {
-      const local = localStorage.getItem("servd_pantry_items");
-      if (local) {
-        const parsed = JSON.parse(local);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          localIngredients = parsed.map((item) => item.name).join(", ");
-        }
-      }
-    } catch {
-      // ignore
-    }
+  const loadSuggestions = () => {
+    const local = getPantryList();
+    const localIngredients = local.map((item) => item.name).filter(Boolean).join(", ");
 
     const formData = new FormData();
     if (localIngredients) {
       formData.append("ingredients", localIngredients);
     }
     fetchSuggestions(formData);
+  };
+
+  // Load suggestions on mount
+  useEffect(() => {
+    loadSuggestions();
   }, []);
 
   const recipes = recipesData?.recipes || [];
@@ -118,7 +112,7 @@ export default function PantryRecipesPage() {
         </div>
 
         {/* Loading State */}
-        {loading && (
+        {(loading || (recipesData === undefined && !error)) && (
           <div className="flex flex-col items-center justify-center py-20">
             <Loader2 className="w-12 h-12 text-green-600 animate-spin mb-6" />
             <h2 className="text-2xl font-bold text-stone-900 mb-2">
@@ -157,7 +151,7 @@ export default function PantryRecipesPage() {
             {/* Refresh Button */}
             <div className="mt-8 text-center">
               <Button
-                onClick={() => fetchSuggestions(new FormData())}
+                onClick={loadSuggestions}
                 variant="outline"
                 className="border-2 border-stone-900 hover:bg-stone-900 hover:text-white gap-2"
                 disabled={loading}
@@ -179,7 +173,7 @@ export default function PantryRecipesPage() {
         )}
 
         {/* Empty Pantry State */}
-        {!loading && recipes.length === 0 && recipesData?.success === false && (
+        {!loading && recipes.length === 0 && recipesData?.success === false && !recipesData?.rateLimited && (
           <div className="bg-white p-12 text-center border-2 border-dashed border-stone-200">
             <div className="bg-orange-50 w-20 h-20 border-2 border-orange-200 flex items-center justify-center mx-auto mb-6">
               <AlertCircle className="w-10 h-10 text-orange-600" />
@@ -211,7 +205,7 @@ export default function PantryRecipesPage() {
         )}
 
         {/* Rate Limit Reached */}
-        {!loading && recipesData === undefined && (
+        {!loading && (recipesData?.rateLimited || error?.message?.includes("Monthly")) && (
           <div className="bg-linear-to-br from-orange-50 to-amber-50 p-12 text-center border-2 border-orange-200">
             <div className="bg-orange-100 w-20 h-20 border-2 border-orange-200 flex items-center justify-center mx-auto mb-6">
               <Sparkles className="w-10 h-10 text-orange-600" />
@@ -229,6 +223,28 @@ export default function PantryRecipesPage() {
                 Upgrade to Pro
               </Button>
             </PricingModal>
+          </div>
+        )}
+
+        {/* Unexpected Error Fallback */}
+        {!loading && error && !error?.message?.includes("Monthly") && (
+          <div className="bg-white p-12 text-center border-2 border-stone-200">
+            <div className="bg-red-50 w-20 h-20 border-2 border-red-200 flex items-center justify-center mx-auto mb-6">
+              <AlertCircle className="w-10 h-10 text-red-600" />
+            </div>
+            <h3 className="text-2xl font-bold text-stone-900 mb-2">
+              Could Not Load Suggestions
+            </h3>
+            <p className="text-stone-600 mb-8 max-w-md mx-auto font-light">
+              {error.message || "Something went wrong while generating recipe ideas."}
+            </p>
+            <Button
+              onClick={loadSuggestions}
+              className="bg-orange-600 hover:bg-orange-700 text-white gap-2"
+            >
+              <Sparkles className="w-4 h-4" />
+              Try Again
+            </Button>
           </div>
         )}
       </div>
