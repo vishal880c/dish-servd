@@ -17,11 +17,16 @@ import {
   CheckCircle2,
   Download,
   ShoppingCart,
-  DollarSign,
+  IndianRupee,
   TrendingDown,
 } from "lucide-react";
 import { addItemsToGrocery } from "@/lib/groceryStore";
-import { estimateBudget, budgetTier } from "@/lib/budgetEstimator";
+import {
+  estimateBudget,
+  budgetTier,
+  formatRupees,
+  formatEstimatedCostInr,
+} from "@/lib/budgetEstimator";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -295,7 +300,7 @@ function RecipeContent() {
                   variant="outline"
                   className="text-green-700 bg-green-50 border-2 border-green-200 font-semibold"
                 >
-                  💰 {recipe.estimatedCost} / serving
+                  💰 {formatEstimatedCostInr(recipe.estimatedCost)} / serving
                 </Badge>
               )}
               {(() => {
@@ -313,7 +318,7 @@ function RecipeContent() {
                         : "text-red-700 bg-red-50 border-red-200"
                     }`}
                   >
-                    {tier.emoji} ~${budget.low} – ${budget.high} total
+                    {tier.emoji} ~{formatRupees(budget.low)} – {formatRupees(budget.high)} total
                   </Badge>
                 );
               })()}
@@ -577,40 +582,40 @@ function RecipeContent() {
             const maxCost = Math.max(...budget.breakdown.map((b) => b.high));
 
             return (
-              <div className={`${c.bg} border-2 ${c.border} p-6`}>
+              <div className={`${c.bg} border-2 ${c.border} p-5 sm:p-6 overflow-hidden`}>
                 {/* Header */}
-                <div className="flex items-center justify-between mb-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
                   <div className="flex items-center gap-2">
-                    <DollarSign className={`w-5 h-5 ${c.title}`} />
+                    <IndianRupee className={`w-5 h-5 ${c.title} shrink-0`} />
                     <h3 className={`font-bold text-lg ${c.title}`}>
                       Grocery Budget Estimate
                     </h3>
                   </div>
-                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${c.badge}`}>
+                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border shrink-0 ${c.badge}`}>
                     {tier.emoji} {tier.label}
                   </span>
                 </div>
 
                 {/* Total range */}
-                <div className="flex flex-col sm:flex-row gap-4 mb-5">
-                  <div className="flex-1 bg-white rounded-xl border border-stone-200 p-4 text-center">
-                    <div className={`text-2xl font-bold ${c.title}`}>
-                      ~${budget.low} – ${budget.high}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                  <div className="min-w-0 bg-white rounded-xl border border-stone-200 p-4 text-center">
+                    <div className={`text-xl sm:text-2xl font-bold ${c.title}`}>
+                      ~{formatRupees(budget.low)} – {formatRupees(budget.high)}
                     </div>
                     <div className="text-xs text-stone-500 font-medium mt-1">
                       Total ({budget.servings} servings)
                     </div>
                   </div>
-                  <div className="flex-1 bg-white rounded-xl border border-stone-200 p-4 text-center">
-                    <div className="text-2xl font-bold text-stone-700">
-                      ~${budget.perServingLow} – ${budget.perServingHigh}
+                  <div className="min-w-0 bg-white rounded-xl border border-stone-200 p-4 text-center">
+                    <div className="text-xl sm:text-2xl font-bold text-stone-700">
+                      ~{formatRupees(budget.perServingLow)} – {formatRupees(budget.perServingHigh)}
                     </div>
                     <div className="text-xs text-stone-500 font-medium mt-1">
                       Per Serving
                     </div>
                   </div>
-                  <div className="flex-1 bg-white rounded-xl border border-stone-200 p-4 text-center">
-                    <div className="text-2xl font-bold text-stone-700">
+                  <div className="min-w-0 bg-white rounded-xl border border-stone-200 p-4 text-center">
+                    <div className="text-xl sm:text-2xl font-bold text-stone-700">
                       {budget.ingredientCount}
                     </div>
                     <div className="text-xs text-stone-500 font-medium mt-1">
@@ -631,7 +636,7 @@ function RecipeContent() {
                       const pct = maxCost > 0 ? Math.round((ing.high / maxCost) * 100) : 0;
                       return (
                         <div key={i} className="flex items-center gap-3 text-xs">
-                          <span className="w-32 truncate text-stone-700 font-medium shrink-0">
+                          <span className="w-28 sm:w-32 truncate text-stone-700 font-medium shrink-0">
                             {ing.item}
                           </span>
                           <div className={`flex-1 h-2 rounded-full ${c.barBg} overflow-hidden`}>
@@ -640,8 +645,8 @@ function RecipeContent() {
                               style={{ width: `${pct}%` }}
                             />
                           </div>
-                          <span className="text-stone-500 w-20 text-right shrink-0">
-                            ${ing.low.toFixed(2)}–${ing.high.toFixed(2)}
+                          <span className="text-stone-500 w-20 sm:w-24 text-right shrink-0">
+                            {formatRupees(ing.low)}–{formatRupees(ing.high)}
                           </span>
                         </div>
                       );
@@ -649,7 +654,7 @@ function RecipeContent() {
                 </div>
 
                 <p className="text-[10px] text-stone-400 mt-4">
-                  * Estimates based on average US retail prices. Actual cost varies by store, region, and brand.
+                  * Estimates based on average Indian retail prices (INR). Actual cost varies by store, city, and brand.
                 </p>
               </div>
             );

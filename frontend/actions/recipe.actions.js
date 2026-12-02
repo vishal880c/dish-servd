@@ -29,7 +29,7 @@ function createFallbackRecipe(title, diet = "") {
     prepTime: 25,
     cookTime: 40,
     servings: 4,
-    estimatedCost: "$3.50",
+    estimatedCost: "₹95",
     dietaryTags: diet && diet !== "any" ? [diet] : ["High Protein"],
     ingredients: [
       { item: "Fresh main ingredients", amount: "500g", category: "Protein" },
@@ -228,7 +228,7 @@ Return ONLY a valid JSON object with this exact structure (no markdown, no expla
   "prepTime": "Time in minutes (number only)",
   "cookTime": "Time in minutes (number only)",
   "servings": "Number of servings (number only)",
-  "estimatedCost": "Approximate cost per serving (e.g. $2.50)",
+  "estimatedCost": "Approximate cost per serving in Indian Rupees (e.g. ₹85)",
   "dietaryTags": ["Tag 1", "Tag 2"],
   "ingredients": [
     {
@@ -644,7 +644,7 @@ Return ONLY a valid JSON array (no markdown, no explanations):
     "prepTime": 20,
     "cookTime": 30,
     "servings": 4,
-    "estimatedCost": "$3.50",
+    "estimatedCost": "₹95",
     "dietaryTags": ["Gluten-Free", "High Protein"],
     "nutrition": {
       "calories": "380",
@@ -661,7 +661,7 @@ Rules:
 - Sort by matchPercentage descending
 - Make recipes realistic and delicious
 - dietaryTags: pick applicable tags from [High Protein, Low Carb, Vegetarian, Vegan, Gluten-Free, Keto, Dairy-Free]
-- estimatedCost: approximate cost per serving in USD
+- estimatedCost: approximate cost per serving in Indian Rupees INR (e.g. ₹80)
 `;
 
       recipeSuggestions = await generateGeminiJson(prompt);
@@ -682,7 +682,7 @@ Rules:
           prepTime: 15,
           cookTime: 15,
           servings: 2,
-          estimatedCost: "$3.00",
+          estimatedCost: "₹75",
           dietaryTags: ["High Protein", "Gluten-Free"],
           nutrition: { calories: "340", protein: "28g", carbs: "24g", fat: "12g" },
         },
@@ -696,7 +696,7 @@ Rules:
           prepTime: 10,
           cookTime: 20,
           servings: 3,
-          estimatedCost: "$4.50",
+          estimatedCost: "₹110",
           dietaryTags: ["Vegetarian"],
           nutrition: { calories: "290", protein: "14g", carbs: "36g", fat: "10g" },
         },
@@ -710,7 +710,7 @@ Rules:
           prepTime: 10,
           cookTime: 25,
           servings: 4,
-          estimatedCost: "$2.75",
+          estimatedCost: "₹65",
           dietaryTags: ["Vegetarian", "Gluten-Free"],
           nutrition: { calories: "260", protein: "18g", carbs: "20g", fat: "11g" },
         },

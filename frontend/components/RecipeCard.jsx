@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Clock, Users, ChefHat } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { formatEstimatedCostInr } from "@/lib/budgetEstimator";
 import {
   Card,
   CardContent,
@@ -268,7 +269,9 @@ export default function RecipeCard({ recipe, variant = "default" }) {
             <div className="flex items-center gap-1.5 text-sm text-stone-600">
               <span className="text-base">💰</span>
               <span className="font-medium">Est. cost:</span>
-              <span className="text-orange-600 font-bold">{data.estimatedCost} / serving</span>
+              <span className="text-orange-600 font-bold">
+                {formatEstimatedCostInr(data.estimatedCost)} / serving
+              </span>
             </div>
           )}
 
