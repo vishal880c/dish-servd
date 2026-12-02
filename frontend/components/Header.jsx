@@ -14,19 +14,20 @@ export default async function Header() {
   const user = await checkUser();
 
   return (
-    <header className="fixed top-0 w-full border-b border-stone-200 bg-stone-50/80 backdrop-blur-md z-50 supports-backdrop-filter:bg-stone-50/60">
-      <nav className="container mx-auto px-4 h-16 flex items-center justify-between">
+    <header className="fixed top-0 w-full border-b border-stone-200 bg-stone-50/90 backdrop-blur-md z-50 transform-gpu supports-backdrop-filter:bg-stone-50/75">
+      <nav className="container mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
         {/* Logo */}
         <Link
           href={user ? "/dashboard" : "/"}
-          className="flex items-center gap-2 group"
+          className="flex items-center gap-2 group shrink-0"
         >
           <Image
             src="/orange-logo.png"
             alt="Servd Logo"
             width={60}
             height={60}
-            className="w-16"
+            priority
+            className="w-12 sm:w-16 h-auto"
           />
         </Link>
 
@@ -56,7 +57,7 @@ export default async function Header() {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-2 sm:space-x-4 shrink-0">
           <HowToCookModal />
 
           <Suspense>

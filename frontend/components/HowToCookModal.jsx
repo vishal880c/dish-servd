@@ -52,9 +52,10 @@ export default function HowToCookModal() {
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <button className="hover:text-orange-600 transition-colors flex items-center gap-1.5 text-sm font-medium text-stone-600">
-          <ChefHat className="w-4 h-4" />
-          How to Cook?
+        <button className="hover:text-orange-600 transition-colors flex items-center gap-1 text-sm font-medium text-stone-600 whitespace-nowrap">
+          <ChefHat className="w-4 h-4 shrink-0" />
+          <span className="sm:hidden">Cook</span>
+          <span className="hidden sm:inline">How to Cook?</span>
         </button>
       </DialogTrigger>
 

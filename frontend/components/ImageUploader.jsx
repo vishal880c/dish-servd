@@ -1,30 +1,92 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
-import { Camera, Upload, X, Loader2, ImageIcon } from "lucide-react";
+import { Camera, Upload, X, ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import Image from "next/image";
 import { RingLoader } from "react-spinners";
+
+/**
+ * Compresses large mobile camera photos in the browser to ~1024px JPEG
+ * so uploads over mobile connections and Next.js Server Actions finish quickly.
+ */
+async function compressImage(file, maxDimension = 1024, quality = 0.78) {
+  if (!file || file.size <= 350 * 1024) {
+    return file;
+  }
+
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new window.Image();
+
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          const ratio = Math.min(maxDimension / width, maxDimension / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(objectUrl);
+            if (!blob) {
+              resolve(file);
+              return;
+            }
+            const compressedFile = new File(
+              [blob],
+              file.name.replace(/\.[^.]+$/, ".jpg") || "pantry.jpg",
+              { type: "image/jpeg", lastModified: Date.now() }
+            );
+            resolve(compressedFile.size < file.size ? compressedFile : file);
+          },
+          "image/jpeg",
+          quality
+        );
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+
+    img.src = objectUrl;
+  });
+}
 
 export default function ImageUploader({ onImageSelect, loading }) {
   const [preview, setPreview] = useState(null);
   const fileInputRef = useRef(null);
 
+  useEffect(() => {
+    return () => {
+      if (preview && preview.startsWith("blob:")) {
+        URL.revokeObjectURL(preview);
+      }
+    };
+  }, [preview]);
+
   const onDrop = useCallback(
-    (acceptedFiles) => {
+    async (acceptedFiles) => {
       const file = acceptedFiles[0];
       if (!file) return;
 
-      // Create preview
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreview(reader.result);
-      };
-      reader.readAsDataURL(file);
-
-      // Pass file to parent
-      onImageSelect(file);
+      const optimizedFile = await compressImage(file);
+      const previewUrl = URL.createObjectURL(optimizedFile);
+      setPreview(previewUrl);
+      onImageSelect(optimizedFile);
     },
     [onImageSelect]
   );
@@ -35,7 +97,7 @@ export default function ImageUploader({ onImageSelect, loading }) {
       "image/*": [".jpeg", ".jpg", ".png", ".webp"],
     },
     maxFiles: 1,
-    maxSize: 10485760, // 10MB
+    maxSize: 10485760, // 10MB raw before compression
     noClick: true,
     noKeyboard: true,
   });
@@ -48,6 +110,9 @@ export default function ImageUploader({ onImageSelect, loading }) {
   };
 
   const clearImage = () => {
+    if (preview && preview.startsWith("blob:")) {
+      URL.revokeObjectURL(preview);
+    }
     setPreview(null);
     onImageSelect(null);
     if (fileInputRef.current) {
@@ -59,11 +124,11 @@ export default function ImageUploader({ onImageSelect, loading }) {
   if (preview) {
     return (
       <div className="relative w-full aspect-video bg-stone-100 rounded-2xl overflow-hidden border-2 border-stone-200">
-        <Image
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           src={preview}
           alt="Pantry preview"
-          fill
-          className="object-cover"
+          className="w-full h-full object-cover"
         />
         {!loading && (
           <button
@@ -155,7 +220,7 @@ export default function ImageUploader({ onImageSelect, loading }) {
 
           {/* Helper Text */}
           <p className="text-xs text-stone-400">
-            Supports JPG, PNG, WebP • Max 10MB
+            Supports JPG, PNG, WebP • Auto-optimized for mobile
           </p>
         </div>
       </div>

@@ -2,40 +2,43 @@
 
 const MEALDB_BASE = "https://www.themealdb.com/api/json/v1/1";
 
+/**
+ * Fetches JSON from TheMealDB with ISR caching and a 5s timeout so slow networks never stall SSR.
+ */
+async function fetchMealDB(path, revalidateSeconds) {
+  const response = await fetch(`${MEALDB_BASE}${path}`, {
+    next: { revalidate: revalidateSeconds },
+    signal: AbortSignal.timeout(5000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`MealDB request failed (${response.status})`);
+  }
+
+  return response.json();
+}
+
 // Get random recipe of the day
 export async function getRecipeOfTheDay() {
   try {
-    const response = await fetch(`${MEALDB_BASE}/random.php`, {
-      next: { revalidate: 86400 }, // Cache for 24 hours
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to fetch recipe of the day");
-    }
-
-    const data = await response.json();
+    const data = await fetchMealDB("/random.php", 86400);
     return {
       success: true,
-      recipe: data.meals[0],
+      recipe: data.meals?.[0] || null,
     };
   } catch (error) {
-    console.error("Error fetching recipe of the day:", error);
-    throw new Error(error.message || "Failed to load recipe");
+    console.warn("Recipe of the day fetch fallback:", error.message);
+    return {
+      success: true,
+      recipe: null,
+    };
   }
 }
 
 // Get all categories
 export async function getCategories() {
   try {
-    const response = await fetch(`${MEALDB_BASE}/list.php?c=list`, {
-      next: { revalidate: 604800 }, // Cache for 1 week (categories rarely change)
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to fetch categories");
-    }
-
-    const data = await response.json();
+    const data = await fetchMealDB("/list.php?c=list", 604800);
     const rawCategories = data.meals || [];
     const uniqueCategories = Array.from(
       new Map(rawCategories.map((c) => [c.strCategory, c])).values()
@@ -46,23 +49,18 @@ export async function getCategories() {
       categories: uniqueCategories,
     };
   } catch (error) {
-    console.error("Error fetching categories:", error);
-    throw new Error(error.message || "Failed to load categories");
+    console.warn("Categories fetch fallback:", error.message);
+    return {
+      success: true,
+      categories: [],
+    };
   }
 }
 
 // Get all areas/cuisines
 export async function getAreas() {
   try {
-    const response = await fetch(`${MEALDB_BASE}/list.php?a=list`, {
-      next: { revalidate: 604800 }, // Cache for 1 week
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to fetch areas");
-    }
-
-    const data = await response.json();
+    const data = await fetchMealDB("/list.php?a=list", 604800);
     const rawAreas = data.meals || [];
     const uniqueAreas = Array.from(
       new Map(rawAreas.map((a) => [a.strArea, a])).values()
@@ -73,23 +71,18 @@ export async function getAreas() {
       areas: uniqueAreas,
     };
   } catch (error) {
-    console.error("Error fetching areas:", error);
-    throw new Error(error.message || "Failed to load areas");
+    console.warn("Areas fetch fallback:", error.message);
+    return {
+      success: true,
+      areas: [],
+    };
   }
 }
 
 // Get meals by category
 export async function getMealsByCategory(category) {
   try {
-    const response = await fetch(`${MEALDB_BASE}/filter.php?c=${category}`, {
-      next: { revalidate: 86400 }, // Cache for 24 hours
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to fetch meals");
-    }
-
-    const data = await response.json();
+    const data = await fetchMealDB(`/filter.php?c=${encodeURIComponent(category)}`, 86400);
     return {
       success: true,
       meals: data.meals || [],
@@ -97,22 +90,18 @@ export async function getMealsByCategory(category) {
     };
   } catch (error) {
     console.error("Error fetching meals by category:", error);
-    throw new Error(error.message || "Failed to load meals");
+    return {
+      success: true,
+      meals: [],
+      category,
+    };
   }
 }
 
 // Get meals by area
 export async function getMealsByArea(area) {
   try {
-    const response = await fetch(`${MEALDB_BASE}/filter.php?a=${area}`, {
-      next: { revalidate: 86400 }, // Cache for 24 hours
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to fetch meals");
-    }
-
-    const data = await response.json();
+    const data = await fetchMealDB(`/filter.php?a=${encodeURIComponent(area)}`, 86400);
     return {
       success: true,
       meals: data.meals || [],
@@ -120,6 +109,10 @@ export async function getMealsByArea(area) {
     };
   } catch (error) {
     console.error("Error fetching meals by area:", error);
-    throw new Error(error.message || "Failed to load meals");
+    return {
+      success: true,
+      meals: [],
+      area,
+    };
   }
 }

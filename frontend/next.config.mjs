@@ -3,8 +3,12 @@ const nextConfig = {
   serverExternalPackages: ["@react-pdf/renderer"],
   experimental: {
     serverComponentsHmrCache: false, // defaults to true
+    serverActions: {
+      bodySizeLimit: "8mb",
+    },
   },
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",

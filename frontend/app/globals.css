@@ -123,6 +123,16 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  button,
+  a,
+  [role="button"],
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 @keyframes slow-fill {

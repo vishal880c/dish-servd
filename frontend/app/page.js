@@ -83,6 +83,8 @@ export default async function LandingPage() {
                 alt="Delicious pasta dish"
                 width={500}
                 height={500}
+                priority
+                sizes="(max-width: 768px) 100vw, 500px"
                 className="w-full h-full object-cover"
               />
 

@@ -1,10 +1,11 @@
+import { cache } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
+import { isStrapiEnabled, strapiFetch } from "@/lib/strapi";
 
-const STRAPI_URL =
-  process.env.NEXT_PUBLIC_STRAPI_URL || "http://localhost:1337";
-const STRAPI_API_TOKEN = process.env.STRAPI_API_TOKEN;
-
-export const checkUser = async () => {
+/**
+ * Resolves the signed-in user once per React server request and optionally syncs with Strapi.
+ */
+export const checkUser = cache(async () => {
   try {
     const user = await currentUser();
 
@@ -45,26 +46,17 @@ export const checkUser = async () => {
       subscriptionTier,
     };
 
-    if (!STRAPI_API_TOKEN || STRAPI_API_TOKEN === "your-strapi-api-token-here") {
-      console.warn("⚠️ STRAPI_API_TOKEN not configured — using session user.");
+    if (!isStrapiEnabled()) {
       return fallbackUser;
     }
 
     try {
-      // Check if user exists in Strapi
-      const existingUserResponse = await fetch(
-        `${STRAPI_URL}/api/users?filters[clerkId][$eq]=${user.id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-          },
-          cache: "no-store",
-        }
+      const existingUserResponse = await strapiFetch(
+        `/api/users?filters[clerkId][$eq]=${user.id}`,
+        { cache: "no-store" }
       );
 
       if (!existingUserResponse.ok) {
-        const errorText = await existingUserResponse.text();
-        console.warn("Strapi response not ok, using session user:", errorText);
         return fallbackUser;
       }
 
@@ -73,20 +65,15 @@ export const checkUser = async () => {
       if (existingUserData.length > 0) {
         const existingUser = existingUserData[0];
 
-        // User is Pro if set in Clerk OR set in Strapi Admin
         const effectiveTier =
           subscriptionTier === "pro" || existingUser.subscriptionTier === "pro"
             ? "pro"
             : "free";
 
-        // Sync Clerk Pro purchase to Strapi if Clerk says pro
         if (subscriptionTier === "pro" && existingUser.subscriptionTier !== "pro") {
-          await fetch(`${STRAPI_URL}/api/users/${existingUser.id}`, {
+          await strapiFetch(`/api/users/${existingUser.id}`, {
             method: "PUT",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ subscriptionTier: "pro" }),
           });
         }
@@ -94,18 +81,8 @@ export const checkUser = async () => {
         return { ...existingUser, subscriptionTier: effectiveTier };
       }
 
-      // Get authenticated role
-      const rolesResponse = await fetch(
-        `${STRAPI_URL}/api/users-permissions/roles`,
-        {
-          headers: {
-            Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-          },
-        }
-      );
-
+      const rolesResponse = await strapiFetch("/api/users-permissions/roles");
       if (!rolesResponse.ok) {
-        console.warn("Could not fetch Strapi roles, using session user.");
         return fallbackUser;
       }
 
@@ -115,11 +92,9 @@ export const checkUser = async () => {
       );
 
       if (!authenticatedRole) {
-        console.warn("Authenticated role not found in Strapi, using session user.");
         return fallbackUser;
       }
 
-      // Create new user
       const userData = {
         username,
         email,
@@ -134,17 +109,13 @@ export const checkUser = async () => {
         subscriptionTier,
       };
 
-      const newUserResponse = await fetch(`${STRAPI_URL}/api/users`, {
+      const newUserResponse = await strapiFetch("/api/users", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(userData),
       });
 
       if (!newUserResponse.ok) {
-        console.warn("Error creating user in Strapi, using session user.");
         return fallbackUser;
       }
 
@@ -158,4 +129,4 @@ export const checkUser = async () => {
     console.error("❌ Unexpected error in checkUser:", globalError.message);
     return null;
   }
-};
+});

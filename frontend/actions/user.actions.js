@@ -2,10 +2,7 @@
 
 import { currentUser, clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
-
-const STRAPI_URL =
-  process.env.NEXT_PUBLIC_STRAPI_URL || "http://localhost:1337";
-const STRAPI_API_TOKEN = process.env.STRAPI_API_TOKEN;
+import { isStrapiEnabled, strapiFetch } from "@/lib/strapi";
 
 // Upgrade current user to Pro in Clerk metadata and Strapi
 export async function upgradeToProAction() {
@@ -30,29 +27,21 @@ export async function upgradeToProAction() {
       console.warn("Could not update Clerk metadata:", clerkError.message);
     }
 
-    // 2. Sync to Strapi if token and URL are available (graceful fallback)
-    if (STRAPI_API_TOKEN && STRAPI_API_TOKEN !== "your-strapi-api-token-here") {
+    // 2. Sync to Strapi if enabled (graceful bounded-timeout fallback)
+    if (isStrapiEnabled()) {
       try {
-        const res = await fetch(
-          `${STRAPI_URL}/api/users?filters[clerkId][$eq]=${user.id}`,
-          {
-            headers: {
-              Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-            },
-            cache: "no-store",
-          }
+        const res = await strapiFetch(
+          `/api/users?filters[clerkId][$eq]=${user.id}`,
+          { cache: "no-store" }
         );
 
         if (res.ok) {
           const userData = await res.json();
           if (userData && userData.length > 0) {
             const strapiUserId = userData[0].id;
-            await fetch(`${STRAPI_URL}/api/users/${strapiUserId}`, {
+            await strapiFetch(`/api/users/${strapiUserId}`, {
               method: "PUT",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-              },
+              headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ subscriptionTier: "pro" }),
             });
           }

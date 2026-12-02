@@ -1,17 +1,15 @@
 "use server";
 
 import { checkUser } from "@/lib/checkUser";
+import { isStrapiEnabled, strapiFetch } from "@/lib/strapi";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { freeMealRecommendations, proTierLimit } from "@/lib/arcjet";
 import { request } from "@arcjet/next";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const STRAPI_URL =
-  process.env.NEXT_PUBLIC_STRAPI_URL || "http://localhost:1337";
-const STRAPI_API_TOKEN = process.env.STRAPI_API_TOKEN;
 const UNSPLASH_ACCESS_KEY = process.env.UNSPLASH_ACCESS_KEY;
 
-const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+const genAI = new GoogleGenerativeAI(GEMINI_API_KEY || "dummy_key");
 
 // Helper function to normalize recipe title
 function normalizeTitle(title) {
@@ -111,6 +109,7 @@ async function fetchRecipeImage(recipeName) {
         headers: {
           Authorization: `Client-ID ${UNSPLASH_ACCESS_KEY}`,
         },
+        signal: AbortSignal.timeout(2500),
       }
     );
 
@@ -159,18 +158,13 @@ export async function getOrGenerateRecipe(formData) {
     console.log("🔍 Searching for recipe:", normalizedTitle, diet ? `(Diet: ${diet})` : "");
 
     // Step 1: Check if recipe already exists in DB (if Strapi is configured and online)
-    if (STRAPI_API_TOKEN && STRAPI_API_TOKEN !== "your-strapi-api-token-here") {
+    if (isStrapiEnabled()) {
       try {
-        const searchResponse = await fetch(
-          `${STRAPI_URL}/api/recipes?filters[title][$eqi]=${encodeURIComponent(
+        const searchResponse = await strapiFetch(
+          `/api/recipes?filters[title][$eqi]=${encodeURIComponent(
             normalizedTitle
           )}&populate=*`,
-          {
-            headers: {
-              Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-            },
-            cache: "no-store",
-          }
+          { cache: "no-store" }
         );
 
         if (searchResponse.ok) {
@@ -183,14 +177,9 @@ export async function getOrGenerateRecipe(formData) {
             let isSaved = false;
             if (user?.id) {
               try {
-                const savedRecipeResponse = await fetch(
-                  `${STRAPI_URL}/api/saved-recipes?filters[user][id][$eq]=${user.id}&filters[recipe][id][$eq]=${searchData.data[0].id}`,
-                  {
-                    headers: {
-                      Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-                    },
-                    cache: "no-store",
-                  }
+                const savedRecipeResponse = await strapiFetch(
+                  `/api/saved-recipes?filters[user][id][$eq]=${user.id}&filters[recipe][id][$eq]=${searchData.data[0].id}`,
+                  { cache: "no-store" }
                 );
 
                 if (savedRecipeResponse.ok) {
@@ -387,19 +376,16 @@ Guidelines:
     };
 
     let savedRecipeId = Date.now();
-    if (STRAPI_API_TOKEN && STRAPI_API_TOKEN !== "your-strapi-api-token-here") {
+    if (isStrapiEnabled()) {
       try {
         console.log(
           "📤 Saving new recipe to database with title:",
           normalizedTitle
         );
 
-        const createRecipeResponse = await fetch(`${STRAPI_URL}/api/recipes`, {
+        const createRecipeResponse = await strapiFetch("/api/recipes", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(strapiRecipeData),
         });
 
@@ -462,17 +448,12 @@ export async function saveRecipeToCollection(formData) {
       throw new Error("Recipe ID is required");
     }
 
-    if (STRAPI_API_TOKEN && STRAPI_API_TOKEN !== "your-strapi-api-token-here") {
+    if (isStrapiEnabled()) {
       try {
         // Check if already saved
-        const existingResponse = await fetch(
-          `${STRAPI_URL}/api/saved-recipes?filters[user][id][$eq]=${user.id}&filters[recipe][id][$eq]=${recipeId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-            },
-            cache: "no-store",
-          }
+        const existingResponse = await strapiFetch(
+          `/api/saved-recipes?filters[user][id][$eq]=${user.id}&filters[recipe][id][$eq]=${recipeId}`,
+          { cache: "no-store" }
         );
 
         if (existingResponse.ok) {
@@ -487,12 +468,9 @@ export async function saveRecipeToCollection(formData) {
         }
 
         // Create saved recipe relation
-        const saveResponse = await fetch(`${STRAPI_URL}/api/saved-recipes`, {
+        const saveResponse = await strapiFetch("/api/saved-recipes", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             data: {
               user: user.id,
@@ -546,32 +524,21 @@ export async function removeRecipeFromCollection(formData) {
       throw new Error("Recipe ID is required");
     }
 
-    if (STRAPI_API_TOKEN && STRAPI_API_TOKEN !== "your-strapi-api-token-here") {
+    if (isStrapiEnabled()) {
       try {
         // Find saved recipe relation
-        const searchResponse = await fetch(
-          `${STRAPI_URL}/api/saved-recipes?filters[user][id][$eq]=${user.id}&filters[recipe][id][$eq]=${recipeId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-            },
-            cache: "no-store",
-          }
+        const searchResponse = await strapiFetch(
+          `/api/saved-recipes?filters[user][id][$eq]=${user.id}&filters[recipe][id][$eq]=${recipeId}`,
+          { cache: "no-store" }
         );
 
         if (searchResponse.ok) {
           const searchData = await searchResponse.json();
           if (searchData.data && searchData.data.length > 0) {
             const savedRecipeId = searchData.data[0].id;
-            await fetch(
-              `${STRAPI_URL}/api/saved-recipes/${savedRecipeId}`,
-              {
-                method: "DELETE",
-                headers: {
-                  Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-                },
-              }
-            );
+            await strapiFetch(`/api/saved-recipes/${savedRecipeId}`, {
+              method: "DELETE",
+            });
           }
         }
       } catch (dbErr) {
@@ -643,16 +610,11 @@ export async function getRecipesByPantryIngredients(formData) {
 
     if (!ingredients) {
       // Get user's pantry items from Strapi if available
-      if (user && STRAPI_API_TOKEN && STRAPI_API_TOKEN !== "your-strapi-api-token-here") {
+      if (user && isStrapiEnabled()) {
         try {
-          const pantryResponse = await fetch(
-            `${STRAPI_URL}/api/pantry-items?filters[owner][id][$eq]=${user.id}`,
-            {
-              headers: {
-                Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-              },
-              cache: "no-store",
-            }
+          const pantryResponse = await strapiFetch(
+            `/api/pantry-items?filters[owner][id][$eq]=${user.id}`,
+            { cache: "no-store" }
           );
 
           if (pantryResponse.ok) {
@@ -802,17 +764,12 @@ export async function getSavedRecipes() {
       return { success: true, recipes: [], count: 0 };
     }
 
-    if (STRAPI_API_TOKEN && STRAPI_API_TOKEN !== "your-strapi-api-token-here") {
+    if (isStrapiEnabled()) {
       try {
         // Fetch saved recipes with populated recipe data
-        const response = await fetch(
-          `${STRAPI_URL}/api/saved-recipes?filters[user][id][$eq]=${user.id}&populate[recipe][populate]=*&sort=savedAt:desc`,
-          {
-            headers: {
-              Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-            },
-            cache: "no-store",
-          }
+        const response = await strapiFetch(
+          `/api/saved-recipes?filters[user][id][$eq]=${user.id}&populate[recipe][populate]=*&sort=savedAt:desc`,
+          { cache: "no-store" }
         );
 
         if (response.ok) {

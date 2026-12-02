@@ -12,10 +12,12 @@ import {
 import { getCategoryEmoji, getCountryFlag } from "@/lib/data";
 
 export default async function DashboardPage() {
-  // Fetch data server-side
-  const recipeData = await getRecipeOfTheDay();
-  const categoriesData = await getCategories();
-  const areasData = await getAreas();
+  // Fetch all dashboard data in parallel for faster SSR
+  const [recipeData, categoriesData, areasData] = await Promise.all([
+    getRecipeOfTheDay(),
+    getCategories(),
+    getAreas(),
+  ]);
 
   const recipeOfTheDay = recipeData?.recipe;
   const rawCategories = categoriesData?.categories || [];
@@ -75,6 +77,8 @@ export default async function DashboardPage() {
                       src={recipeOfTheDay.strMealThumb}
                       alt={recipeOfTheDay.strMeal}
                       fill
+                      priority
+                      sizes="(max-width: 768px) 100vw, 50vw"
                       className="object-cover"
                     />
                   </div>

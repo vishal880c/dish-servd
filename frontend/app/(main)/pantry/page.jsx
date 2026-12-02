@@ -235,8 +235,8 @@ export default function PantryPage() {
           </Link>
         )}
 
-        {/* Loading State */}
-        {loadingItems && (
+        {/* Loading State (only show if no cached items exist yet) */}
+        {loadingItems && items.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20">
             <Loader2 className="w-12 h-12 text-orange-600 animate-spin mb-4" />
             <p className="text-stone-500">Loading your pantry...</p>
@@ -244,7 +244,7 @@ export default function PantryPage() {
         )}
 
         {/* Pantry Items Grid */}
-        {!loadingItems && items.length > 0 && (
+        {items.length > 0 && (
           <div>
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-stone-900">
