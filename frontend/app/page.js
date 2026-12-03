@@ -1,7 +1,6 @@
 import React from "react";
-import { ArrowRight, Star, Flame, Clock, Users } from "lucide-react";
+import { ArrowRight, Star, Flame, Clock, Users, Sparkles } from "lucide-react";
 import Image from "next/image";
-import { SignUpButton } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -19,166 +18,203 @@ export default async function LandingPage() {
   const proRequestStatus = user?.proRequestStatus || "none";
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] text-stone-900">
+    <div className="min-h-screen bg-[#F3F7F4] text-[#0B1915]">
       {/* Hero Section */}
-      <section className="relative overflow-hidden pt-28 sm:pt-32 pb-20 px-4">
-        {/* Warm Culinary Ambient Aura */}
+      <section className="relative overflow-hidden pt-28 sm:pt-32 pb-24 px-4">
+        {/* Botanical Emerald & Honey Gold Ambient Glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[900px] h-[480px] rounded-full bg-gradient-to-tr from-orange-200/45 via-amber-100/40 to-emerald-100/35 blur-3xl -z-10"
+          className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-[920px] h-[520px] rounded-full bg-gradient-to-tr from-emerald-300/35 via-teal-200/30 to-amber-200/35 blur-3xl -z-10"
         />
 
         <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col md:flex-row items-center gap-12 md:gap-20">
+          <div className="grid lg:grid-cols-12 items-center gap-12 lg:gap-16">
             {/* Text Content */}
-            <div className="flex-1 text-center md:text-left animate-fade-up">
+            <div className="lg:col-span-7 text-center lg:text-left animate-fade-up">
               <Badge
                 variant="outline"
-                className="border-2 border-orange-500/80 text-orange-700 bg-orange-50/90 text-sm font-bold mb-6 uppercase tracking-wide shadow-xs"
+                className="rounded-full border border-emerald-600/30 text-emerald-800 bg-emerald-50/90 px-4 py-1.5 text-xs font-bold mb-6 uppercase tracking-wider shadow-xs"
               >
-                <Flame className="mr-1 text-orange-600" />
-                #1 AI Cooking Assistant
+                <Sparkles className="mr-1.5 w-3.5 h-3.5 text-amber-500" />
+                AI Culinary Studio
               </Badge>
 
-              <h1 className="text-5xl sm:text-6xl md:text-8xl font-bold mb-6 leading-[0.95] tracking-tight">
+              <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold mb-6 leading-[0.98] tracking-tight text-[#071A15]">
                 Turn your{" "}
-                <span className="italic bg-gradient-to-r from-orange-600 via-amber-500 to-rose-500 bg-clip-text text-transparent underline decoration-4 decoration-orange-500/70 underline-offset-4">
+                <span className="italic bg-gradient-to-r from-emerald-700 via-teal-600 to-amber-600 bg-clip-text text-transparent">
                   leftovers
                 </span>{" "}
-                into <br />
-                masterpieces.
+                into <br className="hidden sm:block" />
+                chef-worthy meals.
               </h1>
 
-              <p className="text-xl md:text-2xl text-stone-600 mb-10 max-w-lg mx-auto md:mx-0 font-light">
-                Snap a photo of your fridge. We&apos;ll tell you what to cook.
-                Save money, reduce waste, and eat better tonight.
+              <p className="text-lg sm:text-xl text-stone-600 mb-8 max-w-xl mx-auto lg:mx-0 font-normal leading-relaxed">
+                Snap any food photo or fridge shelf. Servd detects real
+                ingredients, builds custom recipes, and estimates grocery costs
+                in Indian Rupees.
               </p>
 
-              <Link href="/dashboard" className="inline-block">
-                <Button
-                  size="xl"
-                  variant="primary"
-                  className="px-8 py-6 text-lg rounded-2xl group"
-                >
-                  Start Cooking Free{" "}
-                  <ArrowRight className="ml-2 w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" />
-                </Button>
-              </Link>
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
+                <Link href="/dashboard" className="w-full sm:w-auto">
+                  <Button
+                    size="xl"
+                    variant="primary"
+                    className="w-full sm:w-auto px-8 py-6 text-base rounded-full group"
+                  >
+                    Start Cooking Free
+                    <ArrowRight className="ml-2 w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" />
+                  </Button>
+                </Link>
+                <Link href="/pantry" className="w-full sm:w-auto">
+                  <Button
+                    size="xl"
+                    variant="outline"
+                    className="w-full sm:w-auto px-7 py-6 text-base rounded-full border-2 border-emerald-900/15 bg-white/80 hover:bg-white"
+                  >
+                    Scan My Pantry
+                  </Button>
+                </Link>
+              </div>
 
-              <p className="mt-6 text-sm text-stone-500">
-                <span className="font-bold text-stone-900">10k+ cooks</span>{" "}
-                joined last month
-              </p>
+              {/* Inline Pill Highlights */}
+              <div className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-3 text-xs font-semibold text-emerald-950/75">
+                <span className="px-3 py-1.5 rounded-full bg-white/80 border border-emerald-900/10">
+                  10k+ Home Cooks
+                </span>
+                <span className="px-3 py-1.5 rounded-full bg-white/80 border border-emerald-900/10">
+                  190+ World Cuisines
+                </span>
+                <span className="px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800">
+                  ★ 4.9 Rating
+                </span>
+              </div>
             </div>
 
-            {/* Hero Image */}
-            <Card className="relative aspect-square md:aspect-4/5 rounded-3xl border-2 border-stone-900/90 bg-stone-200 overflow-hidden py-0 shadow-2xl shadow-orange-900/10 animate-fade-up-delay-1">
-              <Image
-                src="/pasta-dish.png"
-                alt="Delicious pasta dish"
-                width={500}
-                height={500}
-                priority
-                sizes="(max-width: 768px) 100vw, 500px"
-                className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+            {/* Editorial Tilted Hero Card */}
+            <div className="lg:col-span-5 relative animate-fade-up-delay-1">
+              <div
+                aria-hidden="true"
+                className="hidden sm:block absolute inset-0 rounded-[2rem] bg-gradient-to-br from-emerald-700 to-teal-500 rotate-3 opacity-20 scale-[1.02]"
               />
+              <Card className="relative aspect-square sm:aspect-4/5 rounded-[2rem] border border-emerald-950/15 bg-white overflow-hidden py-0 shadow-2xl shadow-emerald-950/15">
+                <Image
+                  src="/pasta-dish.png"
+                  alt="Delicious pasta dish"
+                  width={500}
+                  height={500}
+                  priority
+                  sizes="(max-width: 768px) 100vw, 500px"
+                  className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+                />
 
-              {/* Floating Card */}
-              <Card className="absolute bottom-6 left-6 right-6 rounded-2xl bg-white/95 backdrop-blur-md border border-stone-200 shadow-xl py-0 animate-float">
-                <CardContent className="p-4">
-                  <div className="flex justify-between items-start mb-2">
-                    <div>
-                      <h3 className="font-bold text-lg">
-                        Rustic Tomato Basil Pasta
-                      </h3>
-                      <div className="flex gap-0.5 mt-1">
-                        {[...Array(5)].map((_, i) => (
-                          <Star
-                            key={i}
-                            className="w-3 h-3 fill-orange-500 text-orange-500"
-                          />
-                        ))}
+                {/* Dark Glass Floating Card */}
+                <Card className="absolute bottom-5 left-5 right-5 rounded-2xl bg-[#071A15]/90 text-white backdrop-blur-md border border-emerald-400/20 shadow-xl py-0 animate-float">
+                  <CardContent className="p-4">
+                    <div className="flex justify-between items-start gap-2 mb-2">
+                      <div>
+                        <h3 className="font-bold text-base sm:text-lg text-white">
+                          Rustic Tomato Basil Pasta
+                        </h3>
+                        <div className="flex gap-0.5 mt-1">
+                          {[...Array(5)].map((_, i) => (
+                            <Star
+                              key={i}
+                              className="w-3 h-3 fill-amber-400 text-amber-400"
+                            />
+                          ))}
+                        </div>
                       </div>
+                      <Badge className="rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-bold text-xs">
+                        98% MATCH
+                      </Badge>
                     </div>
-                    <Badge
-                      variant="outline"
-                      className="border-2 border-green-700 bg-green-50 text-green-700 font-bold"
-                    >
-                      98% MATCH
-                    </Badge>
-                  </div>
-                  <div className="flex gap-4 text-xs text-stone-500 font-medium">
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3 h-3" /> 25 mins
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Users className="w-3 h-3" /> 2 servings
-                    </span>
-                  </div>
-                </CardContent>
+                    <div className="flex gap-4 text-xs text-emerald-100/80 font-medium">
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-amber-400" /> 25 mins
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Users className="w-3 h-3 text-emerald-400" /> 2 servings
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
               </Card>
-            </Card>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Stats Bar */}
-      <section className="py-12 border-y border-stone-800 bg-gradient-to-r from-stone-900 via-stone-800 to-stone-900">
-        <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 text-center px-4">
-          {SITE_STATS.map((stat, i) => (
-            <div key={i} className="animate-fade-up">
-              <div className="text-4xl font-bold mb-1 bg-gradient-to-r from-amber-200 via-orange-300 to-amber-100 bg-clip-text text-transparent">
-                {stat.val}
+      {/* Floating Midnight Forest Stats Dock */}
+      <section className="px-4 -mt-4 mb-12">
+        <div className="max-w-5xl mx-auto rounded-3xl bg-gradient-to-r from-[#071A15] via-[#0C2921] to-[#071A15] border border-emerald-500/20 py-10 px-6 shadow-xl shadow-emerald-950/15">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+            {SITE_STATS.map((stat, i) => (
+              <div key={i} className="animate-fade-up">
+                <div className="text-3xl sm:text-4xl font-bold mb-1 bg-gradient-to-r from-amber-200 via-emerald-200 to-white bg-clip-text text-transparent">
+                  {stat.val}
+                </div>
+                <div className="text-emerald-300/80 text-xs sm:text-sm uppercase tracking-wider font-semibold">
+                  {stat.label}
+                </div>
               </div>
-              <Badge
-                variant="secondary"
-                className="bg-transparent text-amber-400 text-sm uppercase tracking-wider font-medium border-none"
-              >
-                {stat.label}
-              </Badge>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Features */}
-      <section className="py-24 px-4">
+      {/* Bento Features Grid */}
+      <section className="py-20 px-4">
         <div className="max-w-6xl mx-auto">
-          <div className="mb-16 animate-fade-up">
-            <h2 className="text-5xl md:text-6xl font-bold mb-4">
-              Your Smart Kitchen
-            </h2>
-            <p className="text-stone-600 text-xl font-light">
-              Everything you need to master your meal prep.
+          <div className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-4 animate-fade-up">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
+                Smart Kitchen Suite
+              </span>
+              <h2 className="text-4xl md:text-5xl font-bold mt-2 text-[#071A15]">
+                Designed for Everyday Cooks
+              </h2>
+            </div>
+            <p className="text-stone-600 text-base md:text-lg max-w-md font-normal">
+              From instant camera scans to full step-by-step voice & timer
+              cooking mode.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-12 gap-5">
             {FEATURES.map((feature, index) => {
               const IconComponent = feature.icon;
+              const isWide = index === 0 || index === 3;
               return (
                 <Link
                   key={index}
                   href={feature.href || "/dashboard"}
-                  className="block group"
+                  className={`block group ${
+                    isWide ? "md:col-span-7" : "md:col-span-5"
+                  }`}
                 >
-                  <Card className="h-full rounded-2xl border-2 border-stone-200/80 bg-white card-interactive group-hover:border-orange-500 group-hover:shadow-xl group-hover:shadow-orange-500/10 py-0 cursor-pointer">
-                    <CardContent className="p-8">
+                  <Card className="relative h-full rounded-3xl border border-emerald-950/10 bg-white card-interactive group-hover:border-emerald-500/50 group-hover:shadow-xl group-hover:shadow-emerald-900/10 py-0 overflow-hidden cursor-pointer">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-3 -bottom-6 text-8xl font-black text-emerald-950/[0.04] select-none"
+                    >
+                      0{index + 1}
+                    </span>
+                    <CardContent className="p-7 sm:p-8">
                       <div className="flex justify-between items-start mb-6">
-                        <div className="rounded-xl border border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 p-3 text-orange-600 group-hover:border-orange-500 group-hover:from-orange-500 group-hover:to-amber-500 group-hover:text-white transition-all duration-300">
+                        <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 p-3.5 text-emerald-700 group-hover:from-emerald-700 group-hover:to-teal-600 group-hover:text-white transition-all duration-300">
                           <IconComponent className="w-6 h-6" />
                         </div>
                         <Badge
                           variant="secondary"
-                          className="text-xs font-mono bg-emerald-50 text-emerald-700 uppercase tracking-wide border border-emerald-200"
+                          className="rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1"
                         >
                           {feature.limit}
                         </Badge>
                       </div>
-                      <h3 className="text-2xl font-bold mb-3 group-hover:text-orange-600 transition-colors">
+                      <h3 className="text-2xl font-bold mb-2 text-[#071A15] group-hover:text-emerald-700 transition-colors">
                         {feature.title}
                       </h3>
-                      <p className="text-stone-600 text-lg font-light">
+                      <p className="text-stone-600 text-base font-normal">
                         {feature.description}
                       </p>
                     </CardContent>
@@ -190,43 +226,41 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* How It Works */}
-      <section className="py-24 px-4 border-y border-stone-800 bg-gradient-to-br from-stone-900 via-stone-900 to-orange-950/60 text-stone-50">
-        <div className="max-w-5xl mx-auto">
-          <h2 className="text-5xl md:text-6xl font-bold mb-16 animate-fade-up">
-            Cook in 3 Steps
-          </h2>
+      {/* Horizontal 3-Step Showcase */}
+      <section className="py-12 px-4">
+        <div className="max-w-6xl mx-auto rounded-[2rem] bg-gradient-to-br from-[#071A15] via-[#0B251E] to-[#13382E] text-white p-8 sm:p-12 md:p-16 border border-emerald-500/20 shadow-2xl shadow-emerald-950/20">
+          <div className="mb-12">
+            <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
+              How Servd Works
+            </span>
+            <h2 className="text-4xl md:text-5xl font-bold mt-2">
+              Cook Smarter in 3 Steps
+            </h2>
+          </div>
 
-          <div className="space-y-12">
+          <div className="grid md:grid-cols-3 gap-6">
             {HOW_IT_WORKS_STEPS.map((item, i) => (
-              <div key={i} className="group">
-                <div className="flex gap-6 items-start">
-                  <Badge
-                    variant="outline"
-                    className="text-6xl font-bold bg-gradient-to-b from-orange-400 to-amber-500 bg-clip-text text-transparent border-none p-0 h-auto transition-transform duration-300 group-hover:scale-110"
-                  >
-                    {item.step}
-                  </Badge>
-                  <div>
-                    <h3 className="text-2xl font-bold mb-3 group-hover:text-amber-300 transition-colors">
-                      {item.title}
-                    </h3>
-                    <p className="text-lg text-stone-400 font-light">
-                      {item.desc}
-                    </p>
-                  </div>
+              <div
+                key={i}
+                className="rounded-3xl bg-white/[0.06] border border-white/10 p-7 hover:bg-white/[0.1] hover:border-amber-400/40 transition-all duration-300 group"
+              >
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-[#071A15] font-black text-lg mb-5 group-hover:scale-110 transition-transform">
+                  {item.step}
                 </div>
-                {i < HOW_IT_WORKS_STEPS.length - 1 && (
-                  <hr className="my-8 border-stone-800" />
-                )}
+                <h3 className="text-2xl font-bold mb-2 text-white group-hover:text-amber-300 transition-colors">
+                  {item.title}
+                </h3>
+                <p className="text-base text-emerald-100/75 font-light">
+                  {item.desc}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Pricing - Now Using Component */}
-      <section className="py-24 px-4">
+      {/* Pricing */}
+      <section className="py-20 px-4">
         <PricingSection
           subscriptionTier={subscriptionTier}
           isOwner={isOwner}

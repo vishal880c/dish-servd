@@ -1,6 +1,13 @@
 import React, { Suspense } from "react";
 import { Button } from "./ui/button";
-import { Cookie, Refrigerator, Sparkles, ShoppingCart, ShieldCheck } from "lucide-react";
+import {
+  Cookie,
+  Refrigerator,
+  Sparkles,
+  ShoppingCart,
+  ShieldCheck,
+  Compass,
+} from "lucide-react";
 import Link from "next/link";
 import { Show, SignInButton, SignUpButton } from "@clerk/nextjs";
 import HowToCookModal from "./HowToCookModal";
@@ -14,7 +21,7 @@ export default async function Header() {
   const user = await checkUser();
 
   return (
-    <header className="fixed top-0 w-full border-b border-stone-200/80 bg-[#FDFBF7]/85 backdrop-blur-md z-50 transform-gpu supports-backdrop-filter:bg-[#FDFBF7]/75">
+    <header className="fixed top-0 w-full border-b border-emerald-950/10 bg-[#F3F7F4]/85 backdrop-blur-md z-50 transform-gpu supports-backdrop-filter:bg-[#F3F7F4]/75">
       <nav className="container mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
         {/* Logo */}
         <Link
@@ -27,37 +34,47 @@ export default async function Header() {
             width={60}
             height={60}
             priority
-            className="w-12 sm:w-16 h-auto"
+            className="w-11 sm:w-14 h-auto"
           />
+          <span className="hidden sm:inline font-bold tracking-tight text-lg text-[#071A15]">
+            servd<span className="text-emerald-600">.</span>
+          </span>
         </Link>
 
-        {/* Navigation Links */}
-        <div className="hidden md:flex items-center space-x-8 text-sm font-medium text-stone-700">
+        {/* Pill Navigation Links (Desktop) */}
+        <div className="hidden md:flex items-center gap-1 rounded-full bg-white/90 border border-emerald-950/10 px-2 py-1 shadow-xs text-sm font-medium text-stone-700">
+          <Link
+            href="/dashboard"
+            className="px-3.5 py-1.5 rounded-full hover:bg-emerald-50 hover:text-emerald-800 transition-colors flex gap-1.5 items-center"
+          >
+            <Compass className="w-4 h-4 text-emerald-600" />
+            Explore
+          </Link>
           <Link
             href="/recipes"
-            className="hover:text-orange-600 transition-colors flex gap-1.5 items-center py-1"
+            className="px-3.5 py-1.5 rounded-full hover:bg-emerald-50 hover:text-emerald-800 transition-colors flex gap-1.5 items-center"
           >
-            <Cookie className="w-4 h-4 text-orange-500" />
+            <Cookie className="w-4 h-4 text-amber-600" />
             My Recipes
           </Link>
           <Link
             href="/pantry"
-            className="hover:text-emerald-700 transition-colors flex gap-1.5 items-center py-1"
+            className="px-3.5 py-1.5 rounded-full hover:bg-emerald-50 hover:text-emerald-800 transition-colors flex gap-1.5 items-center"
           >
-            <Refrigerator className="w-4 h-4 text-emerald-600" />
+            <Refrigerator className="w-4 h-4 text-teal-600" />
             My Pantry
           </Link>
           <Link
             href="/grocery"
-            className="hover:text-amber-700 transition-colors flex gap-1.5 items-center py-1"
+            className="px-3.5 py-1.5 rounded-full hover:bg-emerald-50 hover:text-emerald-800 transition-colors flex gap-1.5 items-center"
           >
-            <ShoppingCart className="w-4 h-4 text-amber-600" />
+            <ShoppingCart className="w-4 h-4 text-emerald-700" />
             Grocery List
           </Link>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center space-x-2 sm:space-x-4 shrink-0">
+        <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
           <HowToCookModal />
 
           <Suspense>
@@ -65,9 +82,9 @@ export default async function Header() {
               {user?.isOwner && (
                 <Link
                   href="/admin"
-                  className="inline-flex items-center gap-1 px-2.5 h-8 rounded-full text-xs font-semibold bg-stone-900 text-white hover:bg-stone-800 transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 h-8 rounded-full text-xs font-semibold bg-[#071A15] text-white hover:bg-emerald-950 transition-colors border border-emerald-500/20"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-orange-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
                   <span className="hidden sm:inline">Permissions</span>
                   <span className="sm:hidden">Admin</span>
                 </Link>
@@ -86,17 +103,17 @@ export default async function Header() {
                     variant="outline"
                     className={`flex h-8 px-2.5 sm:px-3 gap-1.5 rounded-full text-xs font-semibold transition-all ${
                       user.subscriptionTier === "pro"
-                        ? `bg-gradient-to-r from-orange-600 via-amber-500 to-rose-500 animate-gradient text-white border-none shadow-sm shadow-orange-500/25 ${
+                        ? `bg-gradient-to-r from-emerald-700 via-teal-600 to-amber-500 animate-gradient text-white border-none shadow-sm shadow-emerald-700/25 ${
                             user.proStatus === "trial" ? "cursor-pointer" : ""
                           }`
-                        : "bg-stone-200/70 text-stone-700 border-stone-300 cursor-pointer hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700"
+                        : "bg-white text-stone-700 border-emerald-950/15 cursor-pointer hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800"
                     }`}
                   >
                     <Sparkles
                       className={`h-3 w-3 ${
                         user.subscriptionTier === "pro"
-                          ? "text-white fill-white/20"
-                          : "text-stone-500"
+                          ? "text-amber-200 fill-amber-200/30"
+                          : "text-emerald-600"
                       }`}
                     />
                     <span>
@@ -119,13 +136,13 @@ export default async function Header() {
               <SignInButton mode="modal">
                 <Button
                   variant="ghost"
-                  className="text-stone-600 hover:text-orange-600 hover:bg-orange-50 font-medium"
+                  className="text-stone-700 hover:text-emerald-800 hover:bg-emerald-50 font-medium rounded-full"
                 >
                   Sign In
                 </Button>
               </SignInButton>
               <SignUpButton mode="modal">
-                <Button variant="primary" className="rounded-full px-6">
+                <Button variant="primary" className="rounded-full px-5">
                   Get Started
                 </Button>
               </SignUpButton>

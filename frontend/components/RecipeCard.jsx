@@ -72,7 +72,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
   if (variant === "grid") {
     return (
       <Link href={data.href}>
-        <Card className="rounded-2xl overflow-hidden border-2 border-stone-200/80 card-interactive hover:border-orange-500 hover:shadow-xl hover:shadow-orange-500/10 cursor-pointer group pt-0 bg-white">
+        <Card className="rounded-3xl overflow-hidden border border-emerald-950/10 card-interactive hover:border-emerald-500/60 hover:shadow-xl hover:shadow-emerald-900/10 cursor-pointer group pt-0 bg-white">
           {/* Image */}
           {data.showImage ? (
             <div className="relative aspect-square overflow-hidden">
@@ -85,20 +85,20 @@ export default function RecipeCard({ recipe, variant = "default" }) {
               />
 
               {/* Hover Overlay */}
-              <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#071A15]/75 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
                 <div className="absolute bottom-0 left-0 right-0 p-4">
-                  <p className="text-white text-sm font-medium">
-                    Click to view recipe
+                  <p className="text-amber-300 text-sm font-semibold">
+                    View Full Recipe →
                   </p>
                 </div>
               </div>
             </div>
           ) : (
             // Fallback gradient background when no image
-            <div className="relative aspect-square bg-gradient-to-br from-orange-400 via-amber-400 to-yellow-400 flex flex-col items-center justify-center p-4">
-              <ChefHat className="w-20 h-20 text-white/40" />
+            <div className="relative aspect-square bg-gradient-to-br from-emerald-700 via-teal-600 to-emerald-900 flex flex-col items-center justify-center p-4">
+              <ChefHat className="w-18 h-18 text-amber-300/60" />
               {data.category && (
-                <Badge className="mt-2 bg-white/90 text-orange-700 border-none capitalize text-xs">
+                <Badge className="mt-2 bg-white/95 text-emerald-800 border-none capitalize text-xs rounded-full px-3">
                   {data.category}
                 </Badge>
               )}
@@ -108,7 +108,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
 
           {/* Title */}
           <CardHeader>
-            <CardTitle className="text-lg font-bold text-stone-900 group-hover:text-orange-600 transition-colors line-clamp-2">
+            <CardTitle className="text-lg font-bold text-[#071A15] group-hover:text-emerald-700 transition-colors line-clamp-2">
               {data.title}
             </CardTitle>
             {!data.showImage && data.description && (
@@ -125,7 +125,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
   // Variant: pantry (for AI-generated suggestions with match percentage)
   if (variant === "pantry") {
     return (
-      <Card className="rounded-2xl border-2 border-stone-200/80 card-interactive hover:border-emerald-500 hover:shadow-xl hover:shadow-emerald-500/10 overflow-hidden bg-white">
+      <Card className="rounded-3xl border border-emerald-950/10 card-interactive hover:border-emerald-500/60 hover:shadow-xl hover:shadow-emerald-900/10 overflow-hidden bg-white">
         {/* Image at top (if available) */}
         {data.showImage && (
           <div className="relative aspect-video">

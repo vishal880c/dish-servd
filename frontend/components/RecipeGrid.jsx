@@ -26,21 +26,21 @@ export default function RecipeGrid({
   const displayName = decodeURIComponent(value || "").replace(/-/g, " "); // Convert "saudi-arabian" to "saudi arabian"
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] pt-14 pb-16 px-4">
+    <div className="min-h-screen bg-[#F3F7F4] pt-14 pb-16 px-4">
       <div className="container mx-auto max-w-7xl animate-fade-up">
         {/* Header */}
         <div className="mb-8">
           <Link
             href={backLink}
-            className="inline-flex items-center gap-2 text-stone-600 hover:text-orange-600 transition-colors mb-4"
+            className="inline-flex items-center gap-2 text-stone-600 hover:text-emerald-700 transition-colors mb-4 font-medium"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Dashboard
           </Link>
 
-          <h1 className="text-5xl md:text-6xl font-bold text-stone-900 capitalize tracking-tight leading-tight">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-[#071A15] capitalize tracking-tight leading-tight">
             {displayName}{" "}
-            <span className="text-orange-600">
+            <span className="bg-gradient-to-r from-emerald-700 to-teal-600 bg-clip-text text-transparent">
               {type === "cuisine" ? "Cuisine" : "Recipes"}
             </span>
           </h1>

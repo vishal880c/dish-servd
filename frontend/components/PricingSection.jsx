@@ -60,9 +60,14 @@ export default function PricingSection({
 
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="mb-12">
-        <h2 className="text-4xl md:text-6xl font-bold mb-4">Simple Pricing</h2>
-        <p className="text-lg md:text-xl text-stone-600 font-light">
+      <div className="mb-12 text-center md:text-left">
+        <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
+          Membership Plans
+        </span>
+        <h2 className="text-4xl md:text-5xl font-bold mt-2 mb-3 text-[#071A15]">
+          Simple, Transparent Pricing
+        </h2>
+        <p className="text-base md:text-lg text-stone-600 font-normal">
           7-day free Pro Chef trial per Gmail account. Subscribe or get owner
           verification to continue after 7 days.
         </p>
@@ -70,14 +75,16 @@ export default function PricingSection({
 
       <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
         {/* Free Plan */}
-        <Card className="border-2 border-stone-200 bg-white">
+        <Card className="rounded-3xl border border-emerald-950/15 bg-white shadow-sm">
           <CardHeader>
-            <CardTitle className="text-3xl font-bold">Sous Chef</CardTitle>
-            <div className="text-5xl font-bold text-stone-900">
+            <CardTitle className="text-3xl font-bold text-[#071A15]">
+              Sous Chef
+            </CardTitle>
+            <div className="text-5xl font-bold text-[#071A15]">
               $0
               <span className="text-lg font-normal text-stone-400">/mo</span>
             </div>
-            <CardDescription className="text-stone-600 font-light text-base">
+            <CardDescription className="text-stone-600 font-normal text-base">
               Includes 7-day Pro Chef trial for new Gmail accounts.
             </CardDescription>
           </CardHeader>
@@ -91,7 +98,7 @@ export default function PricingSection({
                 "Standard Recipes",
               ].map((item, i) => (
                 <li key={i} className="flex gap-3 text-stone-700">
-                  <Check className="h-5 w-5 shrink-0 mt-0.5 text-stone-400" />
+                  <Check className="h-5 w-5 shrink-0 mt-0.5 text-emerald-600" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -102,7 +109,7 @@ export default function PricingSection({
             <Link href="/dashboard" className="w-full">
               <Button
                 variant="outline"
-                className="w-full border-2 border-stone-900 hover:bg-stone-900 hover:text-white"
+                className="w-full rounded-full border-2 border-emerald-900/15 hover:bg-emerald-50 hover:text-emerald-800"
               >
                 Get Started
               </Button>
@@ -111,8 +118,8 @@ export default function PricingSection({
         </Card>
 
         {/* Pro Plan */}
-        <Card className="relative border-2 border-orange-600 bg-orange-50">
-          <Badge className="absolute top-0 right-0 rounded-none rounded-bl-lg bg-orange-600 text-white font-bold uppercase tracking-wide border-none">
+        <Card className="relative rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-[#071A15] via-[#0B251E] to-[#13382E] text-white shadow-2xl shadow-emerald-950/20 overflow-hidden">
+          <Badge className="absolute top-0 right-0 rounded-none rounded-bl-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-[#071A15] font-bold uppercase tracking-wide border-none px-4 py-1.5">
             {proStatus === "trial"
               ? `${trialDaysLeft}D TRIAL LEFT`
               : isOwner
@@ -121,14 +128,14 @@ export default function PricingSection({
           </Badge>
 
           <CardHeader>
-            <CardTitle className="text-3xl font-bold text-orange-900">
+            <CardTitle className="text-3xl font-bold text-white">
               Head Chef (Pro Chef)
             </CardTitle>
-            <div className="text-5xl font-bold text-orange-600">
+            <div className="text-5xl font-bold text-amber-300">
               $7.99
-              <span className="text-lg font-normal text-orange-400">/mo</span>
+              <span className="text-lg font-normal text-emerald-200/60">/mo</span>
             </div>
-            <CardDescription className="text-orange-800/70 font-light text-base">
+            <CardDescription className="text-emerald-100/75 font-light text-base">
               Free for 7 days per Gmail. Paid plan or owner permission required
               afterwards.
             </CardDescription>
@@ -144,9 +151,9 @@ export default function PricingSection({
                 "Chef's Tips & Tricks",
                 "Ingredient Substitutions",
               ].map((item, i) => (
-                <li key={i} className="flex gap-3 text-orange-950">
-                  <Badge className="bg-orange-200 p-1 rounded-full h-6 w-6 flex items-center justify-center border-none">
-                    <Check className="h-4 w-4 text-orange-700" />
+                <li key={i} className="flex gap-3 text-emerald-50">
+                  <Badge className="bg-emerald-500/25 p-1 rounded-full h-6 w-6 flex items-center justify-center border border-emerald-400/30">
+                    <Check className="h-4 w-4 text-amber-300" />
                   </Badge>
                   <span className="font-medium">{item}</span>
                 </li>
@@ -154,8 +161,8 @@ export default function PricingSection({
             </ul>
 
             {proStatus === "trial" && (
-              <div className="mt-5 p-3 rounded-lg bg-amber-100/80 border border-amber-300 text-amber-950 text-xs flex items-center gap-2">
-                <Clock className="w-4 h-4 shrink-0 text-amber-700" />
+              <div className="mt-5 p-3 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-200 text-xs flex items-center gap-2">
+                <Clock className="w-4 h-4 shrink-0 text-amber-300" />
                 <span>
                   Your 7-day free trial has <strong>{trialDaysLeft} day(s)</strong>{" "}
                   remaining on this Gmail account.
@@ -164,7 +171,7 @@ export default function PricingSection({
             )}
 
             {proStatus === "expired" && (
-              <div className="mt-5 p-3 rounded-lg bg-red-100/80 border border-red-300 text-red-950 text-xs">
+              <div className="mt-5 p-3 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-100 text-xs">
                 Your 7-day free trial has ended. Subscribe to a Pro plan or request
                 owner verification below to continue using Pro Chef.
               </div>
@@ -176,7 +183,7 @@ export default function PricingSection({
               {hasPermanentPro ? (
                 <Button
                   disabled
-                  className="w-full bg-orange-600 disabled:bg-orange-500 disabled:opacity-90 text-white gap-2"
+                  className="w-full rounded-full bg-amber-400 text-[#071A15] font-bold disabled:opacity-95 gap-2"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   {isOwner
@@ -200,7 +207,7 @@ export default function PricingSection({
                         },
                       }}
                     >
-                      <Button className="w-full bg-orange-600 hover:bg-orange-700 text-white">
+                      <Button className="w-full rounded-full bg-amber-400 hover:bg-amber-300 text-[#071A15] font-bold">
                         Subscribe to Pro Plan ($7.99/mo)
                       </Button>
                     </CheckoutButton>
@@ -213,10 +220,10 @@ export default function PricingSection({
                       requesting || localRequestStatus === "pending"
                     }
                     onClick={handleRequestPermission}
-                    className={`w-full flex items-center justify-center gap-2 ${
+                    className={`w-full rounded-full flex items-center justify-center gap-2 font-semibold ${
                       hasValidPlanId
-                        ? "border-orange-600 text-orange-800 hover:bg-orange-100"
-                        : "bg-orange-600 hover:bg-orange-700 text-white"
+                        ? "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                        : "bg-amber-400 hover:bg-amber-300 text-[#071A15]"
                     }`}
                   >
                     {requesting ? (
@@ -235,7 +242,7 @@ export default function PricingSection({
             </Show>
             <Show when="signed-out">
               <SignInButton mode="modal">
-                <Button variant="primary" className="w-full">
+                <Button className="w-full rounded-full bg-amber-400 hover:bg-amber-300 text-[#071A15] font-bold">
                   Sign in with Gmail (7-Day Free Trial)
                 </Button>
               </SignInButton>
