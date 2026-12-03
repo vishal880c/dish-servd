@@ -37,8 +37,8 @@ export default function RootLayout({ children }) {
     >
       <html lang="en" suppressHydrationWarning>
         <head>
-          <link rel="icon" href="/orange-logo.png" sizes="any" />
-          <link rel="apple-touch-icon" href="/orange-logo.png" />
+          <link rel="icon" href="/favicon.png?v=2" sizes="any" />
+          <link rel="apple-touch-icon" href="/favicon.png?v=2" />
         </head>
         <body className={`${inter.className} bg-[#F3F7F4] text-[#0B1915] pb-20 md:pb-0`}>
           <Header />
