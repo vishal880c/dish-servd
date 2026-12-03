@@ -21,10 +21,14 @@ export default async function LandingPage() {
     <div className="min-h-screen bg-[#F3F7F4] text-[#0B1915]">
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-28 sm:pt-32 pb-24 px-4">
-        {/* Botanical Emerald & Honey Gold Ambient Glow */}
+        {/* Botanical Emerald & Honey Gold Ambient Glow (CSS radial, zero GPU blur cost) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-[920px] h-[520px] rounded-full bg-gradient-to-tr from-emerald-300/35 via-teal-200/30 to-amber-200/35 blur-3xl -z-10"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[920px] h-[520px] -z-10"
+          style={{
+            background:
+              "radial-gradient(ellipse at center, rgba(16, 185, 129, 0.16) 0%, rgba(245, 158, 11, 0.10) 45%, transparent 75%)",
+          }}
         />
 
         <div className="max-w-6xl mx-auto">

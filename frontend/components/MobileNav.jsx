@@ -18,7 +18,7 @@ export default function MobileNav() {
     <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pointer-events-none">
       <nav
         aria-label="Mobile Navigation"
-        className="pointer-events-auto mx-auto max-w-md rounded-2xl border border-emerald-500/20 bg-[#071A15]/95 backdrop-blur-md transform-gpu shadow-2xl shadow-emerald-950/30"
+        className="pointer-events-auto mx-auto max-w-md rounded-2xl border border-emerald-500/20 bg-[#071A15]/[0.97] transform-gpu shadow-2xl shadow-emerald-950/30"
       >
         <div className="grid grid-cols-4 h-15">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {

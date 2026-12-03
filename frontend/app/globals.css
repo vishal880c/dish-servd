@@ -185,15 +185,20 @@
 }
 
 .animate-fade-up {
-  animation: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-fade-up-delay-1 {
-  animation: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  animation: fade-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
 }
 
 .animate-fade-up-delay-2 {
-  animation: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+  animation: fade-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
 }
 
 .animate-float {

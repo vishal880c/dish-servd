@@ -4,6 +4,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "sonner";
 import Header from "@/components/Header";
 import MobileNav from "@/components/MobileNav";
+import ClickSoundProvider from "@/components/ClickSoundProvider";
 import { neobrutalism } from "@clerk/themes";
 import Image from "next/image";
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }) {
           <link rel="apple-touch-icon" href="/favicon.png?v=2" />
         </head>
         <body className={`${inter.className} bg-[#F3F7F4] text-[#0B1915] pb-20 md:pb-0`}>
+          <ClickSoundProvider />
           <Header />
           <main className="min-h-screen">{children}</main>
           <MobileNav />

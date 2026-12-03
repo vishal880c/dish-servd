@@ -47,13 +47,14 @@ export default clerkMiddleware(async (auth, req) => {
     }
   }
 
-  // Then apply Clerk authentication
-  const { userId } = await auth();
-
-  if (!userId && isProtectedRoute(req)) {
-    const signInUrl = new URL("/sign-in", req.url);
-    signInUrl.searchParams.set("redirect_url", req.url);
-    return NextResponse.redirect(signInUrl);
+  // Only enforce Clerk authentication on protected routes so public routes stay fast
+  if (isProtectedRoute(req)) {
+    const { userId } = await auth();
+    if (!userId) {
+      const signInUrl = new URL("/sign-in", req.url);
+      signInUrl.searchParams.set("redirect_url", req.url);
+      return NextResponse.redirect(signInUrl);
+    }
   }
 
   return NextResponse.next();

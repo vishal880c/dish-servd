@@ -17,16 +17,91 @@ import { checkUser } from "@/lib/checkUser";
 import { Badge } from "./ui/badge";
 import UserDropdown from "./UserDropdown";
 
-export default async function Header() {
+async function HeaderAuthStatus() {
   const user = await checkUser();
 
   return (
-    <header className="fixed top-0 w-full border-b border-emerald-950/10 bg-[#F3F7F4]/85 backdrop-blur-md z-50 transform-gpu supports-backdrop-filter:bg-[#F3F7F4]/75">
+    <>
+      <Show when="signed-in">
+        {user?.isOwner && (
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1 px-2.5 h-8 rounded-full text-xs font-semibold bg-[#071A15] text-white hover:bg-emerald-950 transition-colors border border-emerald-500/20"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden sm:inline">Permissions</span>
+            <span className="sm:hidden">Admin</span>
+          </Link>
+        )}
+
+        {user && (
+          <PricingModal
+            subscriptionTier={user.subscriptionTier}
+            isOwner={user.isOwner}
+            proStatus={user.proStatus}
+            trialDaysLeft={user.trialDaysLeft}
+            proRequestStatus={user.proRequestStatus}
+          >
+            <Badge
+              variant="outline"
+              className={`flex h-8 px-2.5 sm:px-3 gap-1.5 rounded-full text-xs font-semibold transition-all ${
+                user.subscriptionTier === "pro"
+                  ? `bg-gradient-to-r from-emerald-700 via-teal-600 to-amber-500 text-white border-none shadow-sm shadow-emerald-700/25 ${
+                      user.proStatus === "trial" ? "cursor-pointer" : ""
+                    }`
+                  : "bg-white text-stone-700 border-emerald-950/15 cursor-pointer hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800"
+              }`}
+            >
+              <Sparkles
+                className={`h-3 w-3 ${
+                  user.subscriptionTier === "pro"
+                    ? "text-amber-200 fill-amber-200/30"
+                    : "text-emerald-600"
+                }`}
+              />
+              <span>
+                {user.isOwner ||
+                user.proStatus === "paid" ||
+                user.proStatus === "approved"
+                  ? "Pro Chef"
+                  : user.proStatus === "trial"
+                  ? `Pro (${user.trialDaysLeft}d)`
+                  : "Free Plan"}
+              </span>
+            </Badge>
+          </PricingModal>
+        )}
+
+        <UserDropdown />
+      </Show>
+
+      <Show when="signed-out">
+        <SignInButton mode="modal">
+          <Button
+            variant="ghost"
+            className="text-stone-700 hover:text-emerald-800 hover:bg-emerald-50 font-medium rounded-full"
+          >
+            Sign In
+          </Button>
+        </SignInButton>
+        <SignUpButton mode="modal">
+          <Button variant="primary" className="rounded-full px-5">
+            Get Started
+          </Button>
+        </SignUpButton>
+      </Show>
+    </>
+  );
+}
+
+export default function Header() {
+  return (
+    <header className="fixed top-0 w-full border-b border-emerald-950/10 bg-[#F3F7F4]/95 z-50 transform-gpu">
       <nav className="container mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
         {/* Logo */}
         <Link
-          href={user ? "/dashboard" : "/"}
-          className="flex items-center gap-2 group shrink-0 transition-transform duration-200 hover:scale-105"
+          href="/dashboard"
+          className="flex items-center gap-2 group shrink-0 transition-transform duration-150 hover:scale-105"
         >
           <Image
             src="/orange-logo.png"
@@ -77,76 +152,12 @@ export default async function Header() {
         <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
           <HowToCookModal />
 
-          <Suspense>
-            <Show when="signed-in">
-              {user?.isOwner && (
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1 px-2.5 h-8 rounded-full text-xs font-semibold bg-[#071A15] text-white hover:bg-emerald-950 transition-colors border border-emerald-500/20"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="hidden sm:inline">Permissions</span>
-                  <span className="sm:hidden">Admin</span>
-                </Link>
-              )}
-
-              {/* Pricing Modal with Built-in Trigger */}
-              {user && (
-                <PricingModal
-                  subscriptionTier={user.subscriptionTier}
-                  isOwner={user.isOwner}
-                  proStatus={user.proStatus}
-                  trialDaysLeft={user.trialDaysLeft}
-                  proRequestStatus={user.proRequestStatus}
-                >
-                  <Badge
-                    variant="outline"
-                    className={`flex h-8 px-2.5 sm:px-3 gap-1.5 rounded-full text-xs font-semibold transition-all ${
-                      user.subscriptionTier === "pro"
-                        ? `bg-gradient-to-r from-emerald-700 via-teal-600 to-amber-500 animate-gradient text-white border-none shadow-sm shadow-emerald-700/25 ${
-                            user.proStatus === "trial" ? "cursor-pointer" : ""
-                          }`
-                        : "bg-white text-stone-700 border-emerald-950/15 cursor-pointer hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800"
-                    }`}
-                  >
-                    <Sparkles
-                      className={`h-3 w-3 ${
-                        user.subscriptionTier === "pro"
-                          ? "text-amber-200 fill-amber-200/30"
-                          : "text-emerald-600"
-                      }`}
-                    />
-                    <span>
-                      {user.isOwner ||
-                      user.proStatus === "paid" ||
-                      user.proStatus === "approved"
-                        ? "Pro Chef"
-                        : user.proStatus === "trial"
-                        ? `Pro (${user.trialDaysLeft}d)`
-                        : "Free Plan"}
-                    </span>
-                  </Badge>
-                </PricingModal>
-              )}
-
-              <UserDropdown />
-            </Show>
-
-            <Show when="signed-out">
-              <SignInButton mode="modal">
-                <Button
-                  variant="ghost"
-                  className="text-stone-700 hover:text-emerald-800 hover:bg-emerald-50 font-medium rounded-full"
-                >
-                  Sign In
-                </Button>
-              </SignInButton>
-              <SignUpButton mode="modal">
-                <Button variant="primary" className="rounded-full px-5">
-                  Get Started
-                </Button>
-              </SignUpButton>
-            </Show>
+          <Suspense
+            fallback={
+              <div className="w-24 h-8 rounded-full bg-emerald-950/10 animate-pulse" />
+            }
+          >
+            <HeaderAuthStatus />
           </Suspense>
         </div>
       </nav>
