@@ -14,12 +14,12 @@ export default async function Header() {
   const user = await checkUser();
 
   return (
-    <header className="fixed top-0 w-full border-b border-stone-200 bg-stone-50/90 backdrop-blur-md z-50 transform-gpu supports-backdrop-filter:bg-stone-50/75">
+    <header className="fixed top-0 w-full border-b border-stone-200/80 bg-[#FDFBF7]/85 backdrop-blur-md z-50 transform-gpu supports-backdrop-filter:bg-[#FDFBF7]/75">
       <nav className="container mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
         {/* Logo */}
         <Link
           href={user ? "/dashboard" : "/"}
-          className="flex items-center gap-2 group shrink-0"
+          className="flex items-center gap-2 group shrink-0 transition-transform duration-200 hover:scale-105"
         >
           <Image
             src="/orange-logo.png"
@@ -32,26 +32,26 @@ export default async function Header() {
         </Link>
 
         {/* Navigation Links */}
-        <div className="hidden md:flex items-center space-x-8 text-sm font-medium text-stone-600">
+        <div className="hidden md:flex items-center space-x-8 text-sm font-medium text-stone-700">
           <Link
             href="/recipes"
-            className="hover:text-orange-600 transition-colors flex gap-1.5 items-center"
+            className="hover:text-orange-600 transition-colors flex gap-1.5 items-center py-1"
           >
-            <Cookie className="w-4 h-4" />
+            <Cookie className="w-4 h-4 text-orange-500" />
             My Recipes
           </Link>
           <Link
             href="/pantry"
-            className="hover:text-orange-600 transition-colors flex gap-1.5 items-center"
+            className="hover:text-emerald-700 transition-colors flex gap-1.5 items-center py-1"
           >
-            <Refrigerator className="w-4 h-4" />
+            <Refrigerator className="w-4 h-4 text-emerald-600" />
             My Pantry
           </Link>
           <Link
             href="/grocery"
-            className="hover:text-orange-600 transition-colors flex gap-1.5 items-center"
+            className="hover:text-amber-700 transition-colors flex gap-1.5 items-center py-1"
           >
-            <ShoppingCart className="w-4 h-4" />
+            <ShoppingCart className="w-4 h-4 text-amber-600" />
             Grocery List
           </Link>
         </div>
@@ -86,10 +86,10 @@ export default async function Header() {
                     variant="outline"
                     className={`flex h-8 px-2.5 sm:px-3 gap-1.5 rounded-full text-xs font-semibold transition-all ${
                       user.subscriptionTier === "pro"
-                        ? `bg-linear-to-r from-orange-600 to-amber-500 text-white border-none shadow-sm ${
+                        ? `bg-gradient-to-r from-orange-600 via-amber-500 to-rose-500 animate-gradient text-white border-none shadow-sm shadow-orange-500/25 ${
                             user.proStatus === "trial" ? "cursor-pointer" : ""
                           }`
-                        : "bg-stone-200/50 text-stone-600 border-stone-200 cursor-pointer hover:bg-stone-300/50 hover:border-stone-300"
+                        : "bg-stone-200/70 text-stone-700 border-stone-300 cursor-pointer hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700"
                     }`}
                   >
                     <Sparkles

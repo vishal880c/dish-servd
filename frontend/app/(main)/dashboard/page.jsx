@@ -32,14 +32,18 @@ export default async function DashboardPage() {
   );
 
   return (
-    <div className="min-h-screen bg-stone-50 py-16 px-4">
+    <div className="min-h-screen bg-[#FDFBF7] py-16 px-4">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
-        <div className="mb-5">
-          <h1 className="text-5xl md:text-7xl font-bold text-stone-900 mb-4 tracking-tight leading-tight">
-            Fresh Recipes, Servd Daily 🔥
+        <div className="mb-8 animate-fade-up">
+          <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold text-stone-900 mb-4 tracking-tight leading-tight">
+            Fresh Recipes,{" "}
+            <span className="bg-gradient-to-r from-orange-600 via-amber-500 to-rose-500 bg-clip-text text-transparent">
+              Servd Daily
+            </span>{" "}
+            🔥
           </h1>
-          <p className="text-xl text-stone-600 font-light max-w-2xl">
+          <p className="text-lg sm:text-xl text-stone-600 font-light max-w-2xl">
             Discover thousands of recipes from around the world. Cook, create,
             and savor.
           </p>
@@ -47,9 +51,9 @@ export default async function DashboardPage() {
 
         {/* Recipe of the Day - Hero Section */}
         {recipeOfTheDay && (
-          <section className="mb-24 relative">
+          <section className="mb-24 relative animate-fade-up-delay-1">
             <div className="flex items-center gap-2 mb-6">
-              <Flame className="w-6 h-6 text-orange-600" />
+              <Flame className="w-6 h-6 text-orange-600 animate-pulse" />
               <h2 className="text-3xl font-serif font-bold text-stone-900">
                 Recipe of the Day
               </h2>
@@ -58,9 +62,9 @@ export default async function DashboardPage() {
             <div className="absolute top-20 left-5 z-10 flex items-center gap-3 mb-6">
               <Badge
                 variant="outline"
-                className="border-2 border-orange-600 text-orange-700 bg-orange-50 font-bold uppercase tracking-wide"
+                className="border-2 border-orange-500 text-orange-700 bg-white/95 backdrop-blur-sm font-bold uppercase tracking-wide shadow-sm"
               >
-                <Flame className="mr-1 w-4 h-4" />
+                <Flame className="mr-1 w-4 h-4 text-orange-600" />
                 Today&apos;s Special
               </Badge>
             </div>
@@ -70,17 +74,17 @@ export default async function DashboardPage() {
                 recipeOfTheDay.strMeal
               )}`}
             >
-              <div className="relative bg-white border-2 border-stone-900 overflow-hidden hover:border-orange-600 hover:shadow-lg transition-all duration-300 group cursor-pointer">
+              <div className="relative rounded-3xl bg-white border-2 border-stone-200 overflow-hidden card-interactive hover:border-orange-500 hover:shadow-2xl hover:shadow-orange-500/15 group cursor-pointer">
                 <div className="grid md:grid-cols-2 gap-0">
                   {/* Image */}
-                  <div className="relative aspect-4/3 md:aspect-auto border-b-2 md:border-b-0 md:border-r-2 border-stone-900">
+                  <div className="relative aspect-4/3 md:aspect-auto border-b-2 md:border-b-0 md:border-r-2 border-stone-200 overflow-hidden">
                     <Image
                       src={recipeOfTheDay.strMealThumb}
                       alt={recipeOfTheDay.strMeal}
                       fill
                       priority
                       sizes="(max-width: 768px) 100vw, 50vw"
-                      className="object-cover"
+                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                     />
                   </div>
 
@@ -89,20 +93,20 @@ export default async function DashboardPage() {
                     <div className="flex flex-wrap gap-2 mb-6">
                       <Badge
                         variant="outline"
-                        className="border-2 border-orange-600 text-orange-700 bg-orange-50 font-bold"
+                        className="border border-orange-300 text-orange-700 bg-orange-50 font-bold"
                       >
                         {recipeOfTheDay.strCategory}
                       </Badge>
                       <Badge
                         variant="outline"
-                        className="border-2 border-stone-900 text-stone-700 bg-stone-50 font-bold"
+                        className="border border-emerald-300 text-emerald-700 bg-emerald-50 font-bold"
                       >
                         <Globe className="w-3 h-3 mr-1" />
                         {recipeOfTheDay.strArea}
                       </Badge>
                     </div>
 
-                    <h3 className="text-4xl md:text-5xl font-bold text-stone-900 mb-4 group-hover:text-orange-600 transition-colors leading-tight">
+                    <h3 className="text-3xl sm:text-4xl md:text-5xl font-bold text-stone-900 mb-4 group-hover:text-orange-600 transition-colors leading-tight">
                       {recipeOfTheDay.strMeal}
                     </h3>
 
@@ -119,7 +123,7 @@ export default async function DashboardPage() {
                             <Badge
                               key={i}
                               variant="secondary"
-                              className="bg-stone-100 text-stone-600 border border-stone-200 font-mono text-xs uppercase"
+                              className="bg-amber-50 text-amber-800 border border-amber-200 font-mono text-xs uppercase"
                             >
                               {tag.trim()}
                             </Badge>
@@ -127,8 +131,9 @@ export default async function DashboardPage() {
                       </div>
                     )}
 
-                    <Button className="w-fit bg-orange-600 hover:bg-orange-700 text-white font-bold border-2 border-orange-700 px-6 py-5">
-                      Start Cooking <ArrowRight className="w-5 h-5 ml-2" />
+                    <Button variant="primary" className="w-fit font-bold px-6 py-5 rounded-xl">
+                      Start Cooking{" "}
+                      <ArrowRight className="w-5 h-5 ml-2 transition-transform duration-300 group-hover:translate-x-1" />
                     </Button>
                   </div>
                 </div>

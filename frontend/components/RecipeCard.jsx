@@ -72,15 +72,15 @@ export default function RecipeCard({ recipe, variant = "default" }) {
   if (variant === "grid") {
     return (
       <Link href={data.href}>
-        <Card className="rounded-none overflow-hidden border-stone-200 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer group pt-0">
+        <Card className="rounded-2xl overflow-hidden border-2 border-stone-200/80 card-interactive hover:border-orange-500 hover:shadow-xl hover:shadow-orange-500/10 cursor-pointer group pt-0 bg-white">
           {/* Image */}
           {data.showImage ? (
-            <div className="relative aspect-square">
+            <div className="relative aspect-square overflow-hidden">
               <Image
                 src={data.image}
                 alt={data.title}
                 fill
-                className="object-cover"
+                className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               />
 
@@ -125,7 +125,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
   // Variant: pantry (for AI-generated suggestions with match percentage)
   if (variant === "pantry") {
     return (
-      <Card className="rounded-none border-stone-200 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden">
+      <Card className="rounded-2xl border-2 border-stone-200/80 card-interactive hover:border-emerald-500 hover:shadow-xl hover:shadow-emerald-500/10 overflow-hidden bg-white">
         {/* Image at top (if available) */}
         {data.showImage && (
           <div className="relative aspect-video">

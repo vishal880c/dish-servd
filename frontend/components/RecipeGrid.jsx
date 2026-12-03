@@ -26,8 +26,8 @@ export default function RecipeGrid({
   const displayName = decodeURIComponent(value || "").replace(/-/g, " "); // Convert "saudi-arabian" to "saudi arabian"
 
   return (
-    <div className="min-h-screen bg-stone-50 pt-14 pb-16 px-4">
-      <div className="container mx-auto max-w-7xl">
+    <div className="min-h-screen bg-[#FDFBF7] pt-14 pb-16 px-4">
+      <div className="container mx-auto max-w-7xl animate-fade-up">
         {/* Header */}
         <div className="mb-8">
           <Link
