@@ -22,6 +22,11 @@ import {
 } from "lucide-react";
 import { addItemsToGrocery } from "@/lib/groceryStore";
 import {
+  isRecipeSavedLocally,
+  saveRecipeLocally,
+  removeRecipeLocally,
+} from "@/lib/savedRecipesStore";
+import {
   estimateBudget,
   budgetTier,
   formatRupees,
@@ -108,7 +113,12 @@ function RecipeContent() {
     if (recipeData?.success) {
       setRecipe(recipeData.recipe);
       setRecipeId(recipeData.recipeId);
-      setIsSaved(recipeData.isSaved);
+      setIsSaved(
+        Boolean(
+          recipeData.isSaved ||
+            isRecipeSavedLocally(recipeData.recipeId, recipeData.recipe?.title)
+        )
+      );
 
       if (recipeData.fromDatabase) {
         toast.success("Recipe loaded from database");
@@ -121,7 +131,11 @@ function RecipeContent() {
   // Handle save success
   useEffect(() => {
     if (saveData?.success) {
+      if (recipe) {
+        saveRecipeLocally(recipe, recipeId);
+      }
       if (saveData.alreadySaved) {
+        setIsSaved(true);
         toast.info("Recipe is already in your collection");
       } else {
         setIsSaved(true);
@@ -133,6 +147,7 @@ function RecipeContent() {
   // Handle remove success
   useEffect(() => {
     if (removeData?.success) {
+      removeRecipeLocally(recipeId, recipe?.title);
       setIsSaved(false);
       toast.success("Recipe removed from collection");
     }
@@ -151,10 +166,19 @@ function RecipeContent() {
   };
 
   const handleToggleSave = async () => {
-    if (!recipeId) return;
+    if (!recipe) return;
+    const effectiveId = recipeId || Date.now();
+
+    if (isSaved) {
+      removeRecipeLocally(effectiveId, recipe.title);
+      setIsSaved(false);
+    } else {
+      saveRecipeLocally(recipe, effectiveId);
+      setIsSaved(true);
+    }
 
     const formData = new FormData();
-    formData.append("recipeId", recipeId);
+    formData.append("recipeId", effectiveId);
 
     if (isSaved) {
       await removeFromCollection(formData);
