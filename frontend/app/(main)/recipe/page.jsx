@@ -310,23 +310,23 @@ function RecipeContent() {
 
   // Main recipe view
   return (
-    <div className="min-h-screen bg-stone-50 pt-24 pb-16 px-4">
+    <div className="min-h-screen bg-stone-50 pt-20 sm:pt-24 pb-24 sm:pb-16 px-3 sm:px-4">
       <div className="container mx-auto max-w-5xl">
         {/* Header */}
-        <div className="mb-8">
+        <div className="mb-6 sm:mb-8">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 text-stone-600 hover:text-orange-600 transition-colors mb-6 font-medium"
+            className="inline-flex items-center gap-2 text-stone-600 hover:text-orange-600 transition-colors mb-4 sm:mb-6 font-medium text-sm sm:text-base"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Dashboard
           </Link>
 
           {/* Title Section */}
-          <div className="bg-white p-8 md:p-10 border-2 border-stone-200 mb-6">
+          <div className="bg-white p-4 sm:p-8 md:p-10 border-2 border-stone-200 mb-6 rounded-2xl sm:rounded-none">
             {/* Badges */}
             {recipe.imageUrl && (
-              <div className="relative w-full h-72 overflow-hidden mb-7">
+              <div className="relative w-full h-52 sm:h-72 overflow-hidden mb-5 sm:mb-7 rounded-xl sm:rounded-none">
                 <Image
                   src={recipe.imageUrl}
                   alt={recipe.title}
@@ -390,17 +390,17 @@ function RecipeContent() {
             </div>
 
             {/* Title */}
-            <h1 className="text-4xl md:text-5xl font-bold text-stone-900 mb-4 tracking-tight">
+            <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold text-stone-900 mb-3 sm:mb-4 tracking-tight">
               {displayRecipe.title}
             </h1>
 
             {/* Description */}
-            <p className="text-lg text-stone-600 mb-6 font-light">
+            <p className="text-base sm:text-lg text-stone-600 mb-5 sm:mb-6 font-light">
               {displayRecipe.description}
             </p>
 
             {/* Indian Language Switcher */}
-            <div className="mb-6 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200">
+            <div className="mb-5 sm:mb-6 p-3 sm:p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200">
               <div className="flex items-center justify-between gap-2 mb-2.5">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800">
                   <Languages className="w-4 h-4 text-emerald-700" />
@@ -459,7 +459,7 @@ function RecipeContent() {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap gap-3">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3">
               <Button
                 onClick={handleToggleSave}
                 disabled={saving || removing}
@@ -761,7 +761,7 @@ function RecipeContent() {
           {/* Right Column - Instructions & Tips */}
           <div className="lg:col-span-2 space-y-6">
             {/* Instructions */}
-            <div className="bg-white p-8 border-2 border-stone-200">
+            <div className="bg-white p-4 sm:p-6 md:p-8 border-2 border-stone-200 rounded-2xl sm:rounded-none">
               <h2 className="text-2xl font-bold text-stone-900 mb-6">
                 Step-by-Step Instructions
               </h2>

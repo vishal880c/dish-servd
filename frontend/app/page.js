@@ -20,7 +20,7 @@ export default async function LandingPage() {
   return (
     <div className="min-h-screen bg-[#F3F7F4] text-[#0B1915]">
       {/* Hero Section */}
-      <section className="relative overflow-hidden pt-28 sm:pt-32 pb-24 px-4">
+      <section className="relative overflow-hidden pt-24 sm:pt-32 pb-16 sm:pb-24 px-4">
         {/* Botanical Emerald & Honey Gold Ambient Glow (CSS radial, zero GPU blur cost) */}
         <div
           aria-hidden="true"
@@ -43,7 +43,7 @@ export default async function LandingPage() {
                 AI Culinary Studio
               </Badge>
 
-              <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold mb-6 leading-[0.98] tracking-tight text-[#071A15]">
+              <h1 className="text-4xl sm:text-6xl md:text-7xl font-bold mb-5 sm:mb-6 leading-[1.02] sm:leading-[0.98] tracking-tight text-[#071A15]">
                 Turn your{" "}
                 <span className="italic bg-gradient-to-r from-emerald-700 via-teal-600 to-amber-600 bg-clip-text text-transparent">
                   leftovers
@@ -112,7 +112,7 @@ export default async function LandingPage() {
                 />
 
                 {/* Dark Glass Floating Card */}
-                <Card className="absolute bottom-5 left-5 right-5 rounded-2xl bg-[#071A15]/90 text-white backdrop-blur-md border border-emerald-400/20 shadow-xl py-0 animate-float">
+                <Card className="absolute bottom-3 left-3 right-3 sm:bottom-5 sm:left-5 sm:right-5 rounded-2xl bg-[#071A15]/95 text-white border border-emerald-400/20 shadow-xl py-0 animate-float">
                   <CardContent className="p-4">
                     <div className="flex justify-between items-start gap-2 mb-2">
                       <div>

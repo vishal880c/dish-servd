@@ -120,6 +120,12 @@
     @apply border-border outline-ring/50;
   }
 
+  html,
+  body {
+    overflow-x: clip;
+    overscroll-behavior-y: contain;
+  }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -203,6 +209,12 @@
 
 .animate-float {
   animation: float-slow 5s ease-in-out infinite;
+}
+
+@media (max-width: 639px) {
+  .animate-float {
+    animation: none;
+  }
 }
 
 .animate-gradient {

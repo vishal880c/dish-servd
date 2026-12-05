@@ -442,35 +442,36 @@ export default function CookingModeModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-4xl w-[95vw] h-[92vh] max-h-[900px] p-0 overflow-hidden flex flex-col bg-stone-900 text-stone-100 border-stone-800 rounded-2xl">
+      <DialogContent className="max-w-4xl w-[96vw] sm:w-[95vw] h-[94dvh] sm:h-[92vh] max-h-[900px] p-0 overflow-hidden flex flex-col bg-stone-900 text-stone-100 border-stone-800 rounded-2xl">
         <DialogTitle className="sr-only">Hands-Free Cooking Mode</DialogTitle>
 
         {/* ── Top Bar ────────────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-stone-800 bg-stone-950 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="bg-orange-600 text-white p-2 rounded-xl shrink-0">
-              <Flame className="w-5 h-5" />
+        <div className="flex items-center justify-between gap-2 px-3 sm:px-5 py-3 sm:py-3.5 border-b border-stone-800 bg-stone-950 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <span className="bg-orange-600 text-white p-1.5 sm:p-2 rounded-xl shrink-0">
+              <Flame className="w-4 h-4 sm:w-5 sm:h-5" />
             </span>
             <div className="min-w-0">
-              <h2 className="font-bold text-base text-white leading-tight truncate">
+              <h2 className="font-bold text-sm sm:text-base text-white leading-tight truncate">
                 {recipe.title}
               </h2>
-              <p className="text-xs text-stone-400 flex items-center gap-2">
+              <p className="text-[11px] sm:text-xs text-stone-400 flex items-center gap-1.5 sm:gap-2 truncate">
                 <span>
-                  {voiceStrings.stepLabel} {currentStep + 1} / {totalSteps}
+                  {voiceStrings.stepLabel} {currentStep + 1}/{totalSteps}
                 </span>
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/30 text-[10px]">
-                  {activeLang.nativeName} · {speechLang}
+                  {activeLang.nativeName}
+                  <span className="hidden sm:inline"> · {speechLang}</span>
                 </span>
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Keyboard shortcuts hint */}
             <button
               onClick={() => setShowShortcuts((v) => !v)}
-              className="p-2 text-stone-400 hover:text-stone-200 rounded-lg hover:bg-stone-800 transition-colors"
+              className="hidden sm:inline-flex p-2 text-stone-400 hover:text-stone-200 rounded-lg hover:bg-stone-800 transition-colors"
               title="Keyboard shortcuts"
             >
               <Keyboard className="w-4 h-4" />
@@ -480,7 +481,7 @@ export default function CookingModeModal({
             <Button
               size="sm"
               onClick={toggleListening}
-              className={`gap-1.5 rounded-full text-sm ${
+              className={`gap-1 sm:gap-1.5 rounded-full text-xs sm:text-sm px-2.5 sm:px-3 ${
                 isListening
                   ? "bg-red-600 hover:bg-red-700 text-white animate-pulse border-red-500"
                   : "bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700"
@@ -488,11 +489,13 @@ export default function CookingModeModal({
             >
               {isListening ? (
                 <>
-                  <Mic className="w-4 h-4" /> Listening
+                  <Mic className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <span className="hidden sm:inline">Listening</span>
                 </>
               ) : (
                 <>
-                  <MicOff className="w-4 h-4" /> Voice Off
+                  <MicOff className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <span className="hidden sm:inline">Voice Off</span>
                 </>
               )}
             </Button>
@@ -501,22 +504,24 @@ export default function CookingModeModal({
             <Button
               size="sm"
               onClick={isSpeaking ? stopSpeaking : () => readCurrentStep()}
-              className="border border-stone-700 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-full gap-1.5 text-sm"
+              className="border border-stone-700 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-full gap-1 sm:gap-1.5 text-xs sm:text-sm px-2.5 sm:px-3"
             >
               {isSpeaking ? (
                 <>
-                  <VolumeX className="w-4 h-4 text-orange-400" /> Stop
+                  <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-400" />
+                  <span>Stop</span>
                 </>
               ) : (
                 <>
-                  <Volume2 className="w-4 h-4" /> Read
+                  <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <span>Read</span>
                 </>
               )}
             </Button>
 
             <button
               onClick={handleClose}
-              className="p-2 text-stone-400 hover:text-white rounded-lg hover:bg-stone-800 transition-colors ml-1"
+              className="p-1.5 sm:p-2 text-stone-400 hover:text-white rounded-lg hover:bg-stone-800 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -582,8 +587,8 @@ export default function CookingModeModal({
         </div>
 
         {/* ── Main step area ────────────────────────────────────────────── */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 md:px-12 md:py-8 flex flex-col justify-center">
-          <div className="max-w-2xl mx-auto w-full space-y-6">
+        <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6 md:px-12 md:py-8 flex flex-col">
+          <div className="max-w-2xl mx-auto w-full my-auto space-y-5 sm:space-y-6">
             {/* Step badge + title */}
             <div className="flex items-center gap-3 flex-wrap">
               <Badge className="bg-orange-600/20 text-orange-400 border border-orange-500/40 px-3 py-1 text-sm font-bold tracking-wide shrink-0">
@@ -602,7 +607,7 @@ export default function CookingModeModal({
             </div>
 
             {/* Instruction text */}
-            <p className="text-2xl md:text-3xl font-bold leading-relaxed tracking-tight text-white">
+            <p className="text-xl sm:text-2xl md:text-3xl font-bold leading-relaxed tracking-tight text-white">
               {step.instruction}
             </p>
 
@@ -622,8 +627,8 @@ export default function CookingModeModal({
             )}
 
             {/* ── Smart Timer ─────────────────────────────────────────── */}
-            <div className="bg-stone-950 border border-stone-800 rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between">
+            <div className="bg-stone-950 border border-stone-800 rounded-2xl p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <Clock
                     className={`w-6 h-6 ${
@@ -736,7 +741,7 @@ export default function CookingModeModal({
         )}
 
         {/* ── Bottom navigation ─────────────────────────────────────────── */}
-        <div className="p-4 md:p-5 border-t border-stone-800 bg-stone-950 flex items-center justify-between gap-3 shrink-0">
+        <div className="p-3 sm:p-4 md:p-5 border-t border-stone-800 bg-stone-950 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
           <Button
             size="lg"
             variant="ghost"
