@@ -834,6 +834,54 @@ Rules:
       throw new Error("Invalid translation output");
     }
 
+    const normalizedIngredients = Array.isArray(translated.ingredients)
+      ? translated.ingredients.map((ing, idx) => ({
+          item: String(ing?.item || recipe.ingredients?.[idx]?.item || ""),
+          amount: String(ing?.amount || recipe.ingredients?.[idx]?.amount || ""),
+          category: String(
+            recipe.ingredients?.[idx]?.category || ing?.category || "Other"
+          ),
+        }))
+      : recipe.ingredients || [];
+
+    const normalizedInstructions = Array.isArray(translated.instructions)
+      ? translated.instructions.map((step, idx) => ({
+          step: step?.step ?? recipe.instructions?.[idx]?.step ?? idx + 1,
+          title: String(step?.title || recipe.instructions?.[idx]?.title || ""),
+          instruction: String(
+            step?.instruction || recipe.instructions?.[idx]?.instruction || ""
+          ),
+          tip: step?.tip ? String(step.tip) : "",
+        }))
+      : recipe.instructions || [];
+
+    const normalizedTips = Array.isArray(translated.tips)
+      ? translated.tips.map((t) => String(t)).filter(Boolean)
+      : recipe.tips || [];
+
+    const normalizedSubstitutions = Array.isArray(translated.substitutions)
+      ? translated.substitutions
+          .map((sub, idx) => {
+            if (typeof sub === "string") {
+              const orig = recipe.substitutions?.[idx]?.original || "";
+              return orig ? { original: orig, alternatives: [sub] } : null;
+            }
+            if (!sub || typeof sub !== "object") return null;
+            const alts = Array.isArray(sub.alternatives)
+              ? sub.alternatives.map((a) => String(a)).filter(Boolean)
+              : sub.alternatives
+                ? [String(sub.alternatives)]
+                : [];
+            return {
+              original: String(
+                sub.original || recipe.substitutions?.[idx]?.original || ""
+              ),
+              alternatives: alts,
+            };
+          })
+          .filter(Boolean)
+      : recipe.substitutions || [];
+
     return {
       success: true,
       languageCode: lang.code,
@@ -841,16 +889,12 @@ Rules:
       translatedRecipe: {
         ...recipe,
         ...translated,
-        ingredients: Array.isArray(translated.ingredients)
-          ? translated.ingredients
-          : recipe.ingredients,
-        instructions: Array.isArray(translated.instructions)
-          ? translated.instructions
-          : recipe.instructions,
-        tips: Array.isArray(translated.tips) ? translated.tips : recipe.tips,
-        substitutions: Array.isArray(translated.substitutions)
-          ? translated.substitutions
-          : recipe.substitutions,
+        title: String(translated.title || recipe.title || ""),
+        description: String(translated.description || recipe.description || ""),
+        ingredients: normalizedIngredients,
+        instructions: normalizedInstructions,
+        tips: normalizedTips,
+        substitutions: normalizedSubstitutions,
       },
     };
   } catch (error) {

@@ -15,7 +15,6 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
-  Download,
   ShoppingCart,
   IndianRupee,
   TrendingDown,
@@ -46,28 +45,11 @@ import {
 } from "@/actions/recipe.actions";
 import { toast } from "sonner";
 import Image from "next/image";
-import dynamic from "next/dynamic";
 import CookingModeModal from "@/components/CookingModeModal";
 import ShareRecipeModal from "@/components/ShareRecipeModal";
+import RecipePDFDownload from "@/components/RecipePDFDownload";
 import { ClockLoader } from "react-spinners";
 import ProLockedSection from "@/components/ProLockedSection";
-
-const RecipePDFDownload = dynamic(
-  () => import("@/components/RecipePDFDownload"),
-  {
-    ssr: false,
-    loading: () => (
-      <Button
-        variant="outline"
-        className="border-2 border-orange-600 text-orange-700 hover:bg-orange-50 gap-2"
-        disabled
-      >
-        <Download className="w-4 h-4" />
-        Preparing PDF...
-      </Button>
-    ),
-  }
-);
 
 function RecipeContent() {
   const searchParams = useSearchParams();
@@ -104,7 +86,7 @@ function RecipeContent() {
     fn: removeFromCollection,
   } = useFetch(removeRecipeFromCollection);
 
-  // Fetch recipe on mount
+  // Fetch recipe on mount or when query changes
   useEffect(() => {
     if (recipeName && !recipe) {
       const formData = new FormData();
@@ -112,6 +94,12 @@ function RecipeContent() {
       if (diet) formData.append("diet", diet);
       fetchRecipe(formData);
     }
+  }, [recipeName, diet]);
+
+  // Reset translation map if recipe changes
+  useEffect(() => {
+    setSelectedLang("en");
+    setTranslations({});
   }, [recipeName, diet]);
 
   // Update recipe when data arrives
@@ -537,8 +525,11 @@ function RecipeContent() {
 
               {/* Group by category */}
               {Object.entries(
-                displayRecipe.ingredients.reduce((acc, ing) => {
-                  const cat = ing.category || "Other";
+                (Array.isArray(displayRecipe?.ingredients)
+                  ? displayRecipe.ingredients
+                  : []
+                ).reduce((acc, ing) => {
+                  const cat = ing?.category || "Other";
                   if (!acc[cat]) acc[cat] = [];
                   acc[cat].push(ing);
                   return acc;
@@ -776,11 +767,14 @@ function RecipeContent() {
               </h2>
 
               <div>
-                {displayRecipe.instructions.map((step, index) => (
+                {(Array.isArray(displayRecipe?.instructions)
+                  ? displayRecipe.instructions
+                  : []
+                ).map((step, index, arr) => (
                   <div
-                    key={step.step}
+                    key={step?.step ?? index}
                     className={`relative pl-12 pb-8 ${
-                      index !== displayRecipe.instructions.length - 1
+                      index !== arr.length - 1
                         ? "border-l-2 border-orange-300 ml-5"
                         : "ml-5"
                     }`}
@@ -886,7 +880,10 @@ function RecipeContent() {
                   lockText="Substitutions are Pro-only"
                 >
                   <div className="space-y-4">
-                    {displayRecipe.substitutions.map((sub, i) => (
+                    {(Array.isArray(displayRecipe?.substitutions)
+                      ? displayRecipe.substitutions
+                      : []
+                    ).map((sub, i) => (
                       <div
                         key={i}
                         className="border-b-2 border-stone-100 pb-4 last:border-0 last:pb-0"
@@ -894,12 +891,15 @@ function RecipeContent() {
                         <h3 className="font-bold text-stone-900 mb-2">
                           Instead of{" "}
                           <span className="text-orange-600">
-                            {sub.original}
+                            {sub?.original || ""}
                           </span>
                           :
                         </h3>
                         <div className="flex flex-wrap gap-2">
-                          {sub.alternatives.map((alt, j) => (
+                          {(Array.isArray(sub?.alternatives)
+                            ? sub.alternatives
+                            : []
+                          ).map((alt, j) => (
                             <Badge
                               key={j}
                               variant="outline"
