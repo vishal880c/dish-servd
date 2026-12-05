@@ -3,6 +3,7 @@
 import { checkUser } from "@/lib/checkUser";
 import { isStrapiEnabled, strapiFetch } from "@/lib/strapi";
 import { isGeminiConfigured, generateGeminiJson } from "@/lib/gemini";
+import { getIndianLanguageByCode } from "@/lib/indianLanguages";
 import { freeMealRecommendations, proTierLimit } from "@/lib/arcjet";
 import { request } from "@arcjet/next";
 
@@ -777,6 +778,86 @@ export async function getSavedRecipes() {
       success: true,
       recipes: [],
       count: 0,
+    };
+  }
+}
+
+// Translate a recipe into any supported Indian language for easy home cooking
+export async function translateRecipeAction({ recipe, targetLanguageCode }) {
+  try {
+    if (!recipe || !targetLanguageCode || targetLanguageCode === "en") {
+      return { success: true, translatedRecipe: recipe, languageCode: "en" };
+    }
+
+    if (!isGeminiConfigured()) {
+      return {
+        success: false,
+        message: "GEMINI_API_KEY is required to translate recipes.",
+      };
+    }
+
+    const lang = getIndianLanguageByCode(targetLanguageCode);
+    const payloadToTranslate = {
+      title: recipe.title || "",
+      description: recipe.description || "",
+      ingredients: (recipe.ingredients || []).map((ing) => ({
+        item: ing.item,
+        amount: ing.amount,
+        category: ing.category || "Other",
+      })),
+      instructions: (recipe.instructions || []).map((step) => ({
+        step: step.step,
+        title: step.title,
+        instruction: step.instruction,
+        tip: step.tip || "",
+      })),
+      tips: recipe.tips || [],
+      substitutions: recipe.substitutions || [],
+    };
+
+    const prompt = `
+You are an expert Indian culinary translator. Translate this recipe into natural, everyday, easy-to-understand ${lang.name} (${lang.nativeName}) so anyone at home can cook it easily.
+
+Input JSON:
+${JSON.stringify(payloadToTranslate)}
+
+Rules:
+- Return ONLY a valid JSON object with the exact same keys and array lengths as the input.
+- Write "title", "description", "ingredients[].item", "ingredients[].amount", "instructions[].title", "instructions[].instruction", "instructions[].tip", "tips[]", and "substitutions[]" in ${lang.name} (${lang.nativeName} script).
+- Keep "ingredients[].category" in English (exact original value: Protein, Vegetable, Spice, Dairy, Grain, Other) so UI grouping stays intact.
+- Keep "instructions[].step" as the original number.
+- Use simple, common kitchen terms in ${lang.name} (and keep numbers/units clear like 500g, 2 चम्मच, 10 मिनट).
+`;
+
+    const translated = await generateGeminiJson(prompt);
+    if (!translated || typeof translated !== "object") {
+      throw new Error("Invalid translation output");
+    }
+
+    return {
+      success: true,
+      languageCode: lang.code,
+      languageName: lang.nativeName,
+      translatedRecipe: {
+        ...recipe,
+        ...translated,
+        ingredients: Array.isArray(translated.ingredients)
+          ? translated.ingredients
+          : recipe.ingredients,
+        instructions: Array.isArray(translated.instructions)
+          ? translated.instructions
+          : recipe.instructions,
+        tips: Array.isArray(translated.tips) ? translated.tips : recipe.tips,
+        substitutions: Array.isArray(translated.substitutions)
+          ? translated.substitutions
+          : recipe.substitutions,
+      },
+    };
+  } catch (error) {
+    console.error("Error translating recipe:", error);
+    return {
+      success: false,
+      message: error.message || "Could not translate recipe right now.",
     };
   }
 }

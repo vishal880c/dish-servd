@@ -19,7 +19,9 @@ import {
   ShoppingCart,
   IndianRupee,
   TrendingDown,
+  Languages,
 } from "lucide-react";
+import { INDIAN_LANGUAGES } from "@/lib/indianLanguages";
 import { addItemsToGrocery } from "@/lib/groceryStore";
 import {
   isRecipeSavedLocally,
@@ -40,6 +42,7 @@ import {
   getOrGenerateRecipe,
   saveRecipeToCollection,
   removeRecipeFromCollection,
+  translateRecipeAction,
 } from "@/actions/recipe.actions";
 import { toast } from "sonner";
 import Image from "next/image";
@@ -76,6 +79,9 @@ function RecipeContent() {
   const [recipeId, setRecipeId] = useState(null);
   const [isSaved, setIsSaved] = useState(false);
   const [isCookingModeOpen, setIsCookingModeOpen] = useState(false);
+  const [selectedLang, setSelectedLang] = useState("en");
+  const [translations, setTranslations] = useState({});
+  const [translating, setTranslating] = useState(false);
 
   // Get or generate recipe
   const {
@@ -186,6 +192,40 @@ function RecipeContent() {
       await saveToCollection(formData);
     }
   };
+
+  const handleLanguageChange = async (langCode) => {
+    if (!recipe || langCode === selectedLang) return;
+
+    if (langCode === "en" || translations[langCode]) {
+      setSelectedLang(langCode);
+      return;
+    }
+
+    try {
+      setTranslating(true);
+      const res = await translateRecipeAction({
+        recipe,
+        targetLanguageCode: langCode,
+      });
+
+      if (res?.success && res.translatedRecipe) {
+        setTranslations((prev) => ({
+          ...prev,
+          [langCode]: res.translatedRecipe,
+        }));
+        setSelectedLang(langCode);
+        toast.success(`Recipe translated to ${res.languageName || langCode}!`);
+      } else {
+        toast.error(res?.message || "Could not translate recipe");
+      }
+    } catch (err) {
+      toast.error(err.message || "Translation failed");
+    } finally {
+      setTranslating(false);
+    }
+  };
+
+  const displayRecipe = translations[selectedLang] || recipe;
 
   // No recipe name in URL
   if (!recipeName) {
@@ -359,13 +399,49 @@ function RecipeContent() {
 
             {/* Title */}
             <h1 className="text-4xl md:text-5xl font-bold text-stone-900 mb-4 tracking-tight">
-              {recipe.title}
+              {displayRecipe.title}
             </h1>
 
             {/* Description */}
             <p className="text-lg text-stone-600 mb-6 font-light">
-              {recipe.description}
+              {displayRecipe.description}
             </p>
+
+            {/* Indian Language Switcher */}
+            <div className="mb-6 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200">
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800">
+                  <Languages className="w-4 h-4 text-emerald-700" />
+                  <span>Read Recipe in Indian Languages</span>
+                </div>
+                {translating && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Translating...
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {INDIAN_LANGUAGES.map((lang) => {
+                  const isActive = selectedLang === lang.code;
+                  return (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      disabled={translating}
+                      onClick={() => handleLanguageChange(lang.code)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer disabled:opacity-60 ${
+                        isActive
+                          ? "bg-emerald-700 text-white shadow-xs"
+                          : "bg-white text-stone-700 border border-emerald-900/10 hover:bg-emerald-100/70 hover:text-emerald-800"
+                      }`}
+                    >
+                      {lang.nativeName}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             {/* Meta Info */}
             <div className="flex flex-wrap gap-6 text-stone-600 mb-6">
@@ -454,7 +530,7 @@ function RecipeContent() {
 
               {/* Group by category */}
               {Object.entries(
-                recipe.ingredients.reduce((acc, ing) => {
+                displayRecipe.ingredients.reduce((acc, ing) => {
                   const cat = ing.category || "Other";
                   if (!acc[cat]) acc[cat] = [];
                   acc[cat].push(ing);
@@ -693,11 +769,11 @@ function RecipeContent() {
               </h2>
 
               <div>
-                {recipe.instructions.map((step, index) => (
+                {displayRecipe.instructions.map((step, index) => (
                   <div
                     key={step.step}
                     className={`relative pl-12 pb-8 ${
-                      index !== recipe.instructions.length - 1
+                      index !== displayRecipe.instructions.length - 1
                         ? "border-l-2 border-orange-300 ml-5"
                         : "ml-5"
                     }`}
@@ -741,7 +817,7 @@ function RecipeContent() {
                     </h3>
                     <p className="text-sm text-green-800 font-light">
                       Plate your masterpiece and enjoy your delicious{" "}
-                      {recipe.title}!
+                      {displayRecipe.title}!
                     </p>
                   </div>
                 </div>
@@ -749,7 +825,7 @@ function RecipeContent() {
             </div>
 
             {/* General Tips */}
-            {recipe.tips && recipe.tips.length > 0 && (
+            {displayRecipe.tips && displayRecipe.tips.length > 0 && (
               <div className="bg-gradient-to-br from-orange-50 to-amber-50 p-8 border-2 border-orange-200">
                 <h2 className="text-2xl font-bold text-stone-900 mb-4 flex items-center gap-2">
                   <Lightbulb className="w-6 h-6 text-orange-600 fill-orange-600" />
@@ -767,7 +843,7 @@ function RecipeContent() {
                   ctaText="Unlock Pro Tips →"
                 >
                   <ul className="space-y-3">
-                    {recipe.tips.map((tip, i) => (
+                    {displayRecipe.tips.map((tip, i) => (
                       <li
                         key={i}
                         className="flex items-start gap-3 text-stone-700"
@@ -782,7 +858,7 @@ function RecipeContent() {
             )}
 
             {/* Substitutions */}
-            {recipe.substitutions && recipe.substitutions.length > 0 && (
+            {displayRecipe.substitutions && displayRecipe.substitutions.length > 0 && (
               <div className="bg-white p-8 border-2 border-stone-200">
                 <h2 className="text-2xl font-bold text-stone-900 mb-4 flex items-center gap-2">
                   Ingredient Substitutions
@@ -803,7 +879,7 @@ function RecipeContent() {
                   lockText="Substitutions are Pro-only"
                 >
                   <div className="space-y-4">
-                    {recipe.substitutions.map((sub, i) => (
+                    {displayRecipe.substitutions.map((sub, i) => (
                       <div
                         key={i}
                         className="border-b-2 border-stone-100 pb-4 last:border-0 last:pb-0"
@@ -840,7 +916,7 @@ function RecipeContent() {
       <CookingModeModal
         isOpen={isCookingModeOpen}
         onClose={() => setIsCookingModeOpen(false)}
-        recipe={recipe}
+        recipe={displayRecipe}
       />
     </div>
   );
