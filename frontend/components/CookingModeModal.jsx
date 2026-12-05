@@ -1,7 +1,13 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from "react";
 import {
   Volume2,
   VolumeX,
@@ -25,17 +31,41 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { getIndianLanguageByCode } from "@/lib/indianLanguages";
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
+
+const MIN_UNITS_RE =
+  "min|minute|minutes|मिनट|मिनिटे|मिनिट|মিনিট|நிமிடம்|நிமிடங்கள்|నిమిషం|నిమిషాలు|મિનિટ|ನಿಮಿಷ|ನಿಮಿಷಗಳು|മിനിറ്റ്|ਮਿੰਟ|منٹ";
+const SEC_UNITS_RE =
+  "sec|second|seconds|सेकंड|सेकंद|সেকেন্ড|வினாடி|விநாடிகள்|సెకను|సెకన్లు|સેકન્ડ|ಸೆಕೆಂಡ್|സെക്കൻഡ്|ਸਕਿੰਟ|سیکنڈ";
 
 /** Extract the first time mention (in seconds) from a step's text */
 function extractStepTime(step) {
   const text = `${step?.instruction || ""} ${step?.title || ""}`;
-  const match = text.match(/(\d+)\s*(min|minute|minutes|sec|second|seconds)/i);
+  const match = text.match(
+    new RegExp(`(\\d+)\\s*(${MIN_UNITS_RE}|${SEC_UNITS_RE})`, "i")
+  );
   if (!match) return 0;
   const num = parseInt(match[1], 10);
   const unit = match[2].toLowerCase();
-  return unit.startsWith("sec") ? num : num * 60;
+  const isSeconds = new RegExp(`^(${SEC_UNITS_RE})$`, "i").test(unit);
+  return isSeconds ? num : num * 60;
+}
+
+function selectVoiceForLanguage(voices, fallbackLangs) {
+  if (!Array.isArray(voices) || voices.length === 0) return null;
+  for (const tag of fallbackLangs) {
+    const lowerTag = tag.toLowerCase();
+    const exact = voices.find((v) => v.lang?.toLowerCase() === lowerTag);
+    if (exact) return exact;
+    const base = lowerTag.split("-")[0];
+    const prefix = voices.find((v) =>
+      v.lang?.toLowerCase().startsWith(`${base}-`) || v.lang?.toLowerCase() === base
+    );
+    if (prefix) return prefix;
+  }
+  return null;
 }
 
 function formatTime(secs) {
@@ -46,12 +76,21 @@ function formatTime(secs) {
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 
-export default function CookingModeModal({ isOpen, onClose, recipe }) {
+export default function CookingModeModal({
+  isOpen,
+  onClose,
+  recipe,
+  languageCode = "en",
+}) {
+  const activeLang = getIndianLanguageByCode(languageCode);
+  const { speechLang, speechFallbackLangs, voiceStrings } = activeLang;
+
   const [currentStep, setCurrentStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState(new Set());
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [lastCommand, setLastCommand] = useState("");
+  const [availableVoices, setAvailableVoices] = useState([]);
 
   // Timer
   const [timerSeconds, setTimerSeconds] = useState(0);
@@ -65,27 +104,55 @@ export default function CookingModeModal({ isOpen, onClose, recipe }) {
   const timerIntervalRef = useRef(null);
   const autoRestartRef = useRef(true); // keep mic alive
 
-  const instructions = recipe?.instructions || [];
+  const instructions = useMemo(
+    () => recipe?.instructions || [],
+    [recipe?.instructions]
+  );
   const totalSteps = instructions.length;
   const step = instructions[currentStep] || {};
 
   // ── Speech Synthesis ──────────────────────────────────────────────────────
 
-  const speakText = useCallback((text) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      toast.error("Text-to-speech not supported in this browser");
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.92;
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0;
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    window.speechSynthesis.speak(utterance);
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const loadVoices = () => {
+      const list = window.speechSynthesis.getVoices();
+      if (list.length > 0) setAvailableVoices(list);
+    };
+    loadVoices();
+    window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener?.("voiceschanged", loadVoices);
+    };
   }, []);
+
+  const speakText = useCallback(
+    (text) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        toast.error("Text-to-speech not supported in this browser");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      const voices =
+        availableVoices.length > 0
+          ? availableVoices
+          : window.speechSynthesis.getVoices();
+      const matchedVoice = selectVoiceForLanguage(voices, speechFallbackLangs);
+      utterance.lang = matchedVoice?.lang || speechLang;
+      if (matchedVoice) {
+        utterance.voice = matchedVoice;
+      }
+      utterance.rate = 0.92;
+      utterance.pitch = 1.0;
+      utterance.volume = 1.0;
+      utterance.onstart = () => setIsSpeaking(true);
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
+      window.speechSynthesis.speak(utterance);
+    },
+    [availableVoices, speechFallbackLangs, speechLang]
+  );
 
   const stopSpeaking = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -99,12 +166,12 @@ export default function CookingModeModal({ isOpen, onClose, recipe }) {
       const idx = stepIdx ?? currentStep;
       const s = instructions[idx];
       if (!s) return;
-      const text = `Step ${idx + 1}: ${s.title || ""}. ${s.instruction || ""}. ${
-        s.tip ? "Chef's tip: " + s.tip : ""
-      }`;
+      const text = `${voiceStrings.stepLabel} ${idx + 1}: ${s.title || ""}. ${
+        s.instruction || ""
+      }. ${s.tip ? `${voiceStrings.tipLabel}: ${s.tip}` : ""}`;
       speakText(text);
     },
-    [currentStep, instructions, speakText]
+    [currentStep, instructions, speakText, voiceStrings]
   );
 
   // ── Navigation ────────────────────────────────────────────────────────────
@@ -132,10 +199,10 @@ export default function CookingModeModal({ isOpen, onClose, recipe }) {
       goToStep(currentStep + 1, true);
     } else {
       setCompletedSteps((prev) => new Set([...prev, currentStep]));
-      speakText("Congratulations! You have completed all the steps. Enjoy your meal!");
+      speakText(voiceStrings.completeMsg);
       toast.success("🎉 Recipe complete! Bon appétit!", { duration: 6000 });
     }
-  }, [currentStep, totalSteps, goToStep, speakText]);
+  }, [currentStep, totalSteps, goToStep, speakText, voiceStrings.completeMsg]);
 
   const handlePrev = useCallback(() => {
     if (currentStep > 0) goToStep(currentStep - 1, false);
@@ -160,7 +227,7 @@ export default function CookingModeModal({ isOpen, onClose, recipe }) {
           if (prev <= 1) {
             clearInterval(timerIntervalRef.current);
             setTimerRunning(false);
-            speakText("Timer finished! Check on your dish.");
+            speakText(voiceStrings.timerDoneMsg);
             toast.success("⏰ Timer done!", { duration: 6000 });
             return 0;
           }
@@ -194,7 +261,7 @@ export default function CookingModeModal({ isOpen, onClose, recipe }) {
     const recognition = new SR();
     recognition.continuous = true;
     recognition.interimResults = false;
-    recognition.lang = "en-US";
+    recognition.lang = speechLang;
 
     recognition.onstart = () => {
       setIsListening(true);
@@ -206,17 +273,36 @@ export default function CookingModeModal({ isOpen, onClose, recipe }) {
       setLastCommand(cmd);
       console.log("🎙️ Voice command:", cmd);
 
-      if (cmd.includes("next")) {
+      if (
+        cmd.includes("next") ||
+        cmd.includes("अगला") ||
+        cmd.includes("आगे") ||
+        cmd.includes("पुढे") ||
+        cmd.includes("agla") ||
+        cmd.includes("aage")
+      ) {
         handleNext();
         toast.info("👉 Next step");
-      } else if (cmd.includes("back") || cmd.includes("previous") || cmd.includes("prev")) {
+      } else if (
+        cmd.includes("back") ||
+        cmd.includes("previous") ||
+        cmd.includes("prev") ||
+        cmd.includes("पिछला") ||
+        cmd.includes("पीछे") ||
+        cmd.includes("मागे") ||
+        cmd.includes("pichla")
+      ) {
         handlePrev();
         toast.info("👈 Previous step");
       } else if (
         cmd.includes("read") ||
         cmd.includes("repeat") ||
         cmd.includes("again") ||
-        cmd.includes("speak")
+        cmd.includes("speak") ||
+        cmd.includes("पढ़ो") ||
+        cmd.includes("बोलो") ||
+        cmd.includes("दोहराओ") ||
+        cmd.includes("padho")
       ) {
         readCurrentStep();
         toast.info("🔊 Reading step…");
@@ -224,20 +310,29 @@ export default function CookingModeModal({ isOpen, onClose, recipe }) {
         cmd.includes("stop") ||
         cmd.includes("quiet") ||
         cmd.includes("silence") ||
-        cmd.includes("mute")
+        cmd.includes("mute") ||
+        cmd.includes("रुको") ||
+        cmd.includes("चुप") ||
+        cmd.includes("बंद") ||
+        cmd.includes("ruko")
       ) {
         stopSpeaking();
         toast.info("🔇 Stopped audio");
       } else if (
+        cmd.includes("pause timer") ||
+        cmd.includes("pause") ||
+        cmd.includes("रोको")
+      ) {
+        setTimerRunning(false);
+        toast.info("⏸️ Timer paused");
+      } else if (
         cmd.includes("timer") ||
         cmd.includes("start timer") ||
-        cmd.includes("begin")
+        cmd.includes("begin") ||
+        cmd.includes("टाइमर")
       ) {
         setTimerRunning(true);
         toast.info("⏱️ Timer started");
-      } else if (cmd.includes("pause timer") || cmd.includes("pause")) {
-        setTimerRunning(false);
-        toast.info("⏸️ Timer paused");
       }
     };
 
@@ -269,13 +364,13 @@ export default function CookingModeModal({ isOpen, onClose, recipe }) {
     try {
       recognition.start();
       toast.success(
-        '🎙️ Voice commands ON — say "Next", "Back", "Read", "Stop", or "Timer"',
+        `🎙️ Voice commands ON (${activeLang.nativeName}) — say "Next", "Back", "Read", "Stop", or "Timer"`,
         { duration: 4000 }
       );
     } catch {
       setIsListening(false);
     }
-  }, [handleNext, handlePrev, readCurrentStep, stopSpeaking]);
+  }, [handleNext, handlePrev, readCurrentStep, stopSpeaking, speechLang, activeLang.nativeName]);
 
   const stopListening = useCallback(() => {
     autoRestartRef.current = false;
@@ -360,8 +455,13 @@ export default function CookingModeModal({ isOpen, onClose, recipe }) {
               <h2 className="font-bold text-base text-white leading-tight truncate">
                 {recipe.title}
               </h2>
-              <p className="text-xs text-stone-400">
-                Step {currentStep + 1} of {totalSteps}
+              <p className="text-xs text-stone-400 flex items-center gap-2">
+                <span>
+                  {voiceStrings.stepLabel} {currentStep + 1} / {totalSteps}
+                </span>
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/30 text-[10px]">
+                  {activeLang.nativeName} · {speechLang}
+                </span>
               </p>
             </div>
           </div>

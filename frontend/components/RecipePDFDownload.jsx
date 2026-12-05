@@ -1,20 +1,32 @@
 "use client";
 
-import React from "react";
+import { PDFDownloadLink } from "@react-pdf/renderer";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PDFDownloadLink } from "@react-pdf/renderer";
-import { RecipePDF } from "./RecipePDF";
+import { RecipePDF } from "@/components/RecipePDF";
+import { getIndianLanguageByCode } from "@/lib/indianLanguages";
 
-export default function RecipePDFDownload({ recipe }) {
+export default function RecipePDFDownload({ recipe, languageCode = "en" }) {
   if (!recipe) return null;
 
-  const fileName = `${(recipe.title || "recipe")
-    .replace(/\s+/g, "-")
-    .toLowerCase()}.pdf`;
+  const activeLang = getIndianLanguageByCode(languageCode);
+  const safeBase =
+    (recipe.title || "recipe")
+      .replace(/[\\/:*?"<>|]+/g, "")
+      .trim()
+      .replace(/\s+/g, "-")
+      .toLowerCase() || "recipe";
+  const fileName =
+    languageCode === "en"
+      ? `${safeBase}.pdf`
+      : `${safeBase}-${languageCode}.pdf`;
 
   return (
-    <PDFDownloadLink document={<RecipePDF recipe={recipe} />} fileName={fileName}>
+    <PDFDownloadLink
+      key={`${safeBase}-${languageCode}`}
+      document={<RecipePDF recipe={recipe} languageCode={languageCode} />}
+      fileName={fileName}
+    >
       {({ loading }) => (
         <Button
           variant="outline"
@@ -22,7 +34,11 @@ export default function RecipePDFDownload({ recipe }) {
           disabled={loading}
         >
           <Download className="w-4 h-4" />
-          {loading ? "Preparing PDF..." : "Download PDF"}
+          {loading
+            ? "Preparing PDF..."
+            : languageCode === "en"
+              ? "Download PDF"
+              : `Download PDF (${activeLang.nativeName})`}
         </Button>
       )}
     </PDFDownloadLink>

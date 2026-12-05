@@ -161,11 +161,15 @@ function RecipeContent() {
 
   // Toggle save/unsave
   const handleAddAllToGrocery = () => {
-    if (!recipe?.ingredients || recipe.ingredients.length === 0) return;
-    const items = recipe.ingredients.map((ing) => ({
+    const activeRecipe = translations[selectedLang] || recipe;
+    if (!activeRecipe?.ingredients || activeRecipe.ingredients.length === 0) {
+      return;
+    }
+    const items = activeRecipe.ingredients.map((ing, idx) => ({
       name: ing.item,
       quantity: ing.amount,
-      category: ing.category || "Produce",
+      category:
+        recipe?.ingredients?.[idx]?.category || ing.category || "Produce",
     }));
     addItemsToGrocery(items);
     toast.success(`🛒 Added ${items.length} items to your Grocery List!`);
@@ -501,8 +505,11 @@ function RecipeContent() {
                 <ChefHat className="w-4 h-4 text-orange-400" />
                 Cooking Mode (Voice & Audio)
               </Button>
-              <RecipePDFDownload recipe={recipe} />
-              <ShareRecipeModal recipe={recipe} />
+              <RecipePDFDownload
+                recipe={displayRecipe}
+                languageCode={selectedLang}
+              />
+              <ShareRecipeModal recipe={displayRecipe} />
             </div>
           </div>
         </div>
@@ -917,6 +924,7 @@ function RecipeContent() {
         isOpen={isCookingModeOpen}
         onClose={() => setIsCookingModeOpen(false)}
         recipe={displayRecipe}
+        languageCode={selectedLang}
       />
     </div>
   );
