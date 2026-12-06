@@ -459,7 +459,7 @@ function RecipeContent() {
             </div>
 
             {/* Action Buttons */}
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <Button
                 onClick={handleToggleSave}
                 disabled={saving || removing}
@@ -467,7 +467,7 @@ function RecipeContent() {
                   isSaved
                     ? "bg-green-600 hover:bg-green-700 border-2 border-green-700"
                     : "bg-orange-600 hover:bg-orange-700 border-2 border-orange-700"
-                } text-white gap-2 transition-all`}
+                } text-white gap-1.5 sm:gap-2 transition-all text-xs sm:text-sm px-3 sm:px-4`}
               >
                 {saving || removing ? (
                   <>
@@ -488,10 +488,11 @@ function RecipeContent() {
               </Button>
               <Button
                 onClick={() => setIsCookingModeOpen(true)}
-                className="bg-stone-900 hover:bg-stone-800 text-white gap-2 border-2 border-stone-900 shadow-sm"
+                className="bg-stone-900 hover:bg-stone-800 text-white gap-1.5 sm:gap-2 border-2 border-stone-900 shadow-sm text-xs sm:text-sm px-3 sm:px-4"
               >
-                <ChefHat className="w-4 h-4 text-orange-400" />
-                Cooking Mode (Voice & Audio)
+                <ChefHat className="w-4 h-4 text-orange-400 shrink-0" />
+                <span>Cooking Mode</span>
+                <span className="hidden sm:inline">(Voice &amp; Audio)</span>
               </Button>
               <RecipePDFDownload
                 recipe={displayRecipe}
@@ -506,8 +507,8 @@ function RecipeContent() {
           {/* Left Column - Ingredients & Nutrition */}
           <div className="lg:col-span-1 space-y-6">
             {/* Ingredients */}
-            <div className="bg-white p-6 border-2 border-stone-200 lg:sticky lg:top-24">
-              <div className="flex items-center justify-between mb-4">
+            <div className="bg-white p-4 sm:p-6 border-2 border-stone-200 rounded-2xl sm:rounded-none lg:sticky lg:top-24">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <h2 className="text-2xl font-bold text-stone-900 flex items-center gap-2">
                   <ChefHat className="w-6 h-6 text-orange-600" />
                   Ingredients
@@ -653,6 +654,8 @@ function RecipeContent() {
             </div>
           </div>
 
+          {/* Right Column - Budget, Instructions & Tips */}
+          <div className="lg:col-span-2 space-y-6">
           {/* ── Budget Estimator Card ─────────────────────────────────── */}
           {(() => {
             const budget = estimateBudget(recipe);
@@ -680,7 +683,7 @@ function RecipeContent() {
             const maxCost = Math.max(...budget.breakdown.map((b) => b.high));
 
             return (
-              <div className={`${c.bg} border-2 ${c.border} p-5 sm:p-6 overflow-hidden`}>
+              <div className={`${c.bg} border-2 ${c.border} p-4 sm:p-6 rounded-2xl sm:rounded-none overflow-hidden`}>
                 {/* Header */}
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
                   <div className="flex items-center gap-2">
@@ -697,7 +700,7 @@ function RecipeContent() {
                 {/* Total range */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                   <div className="min-w-0 bg-white rounded-xl border border-stone-200 p-4 text-center">
-                    <div className={`text-xl sm:text-2xl font-bold ${c.title}`}>
+                    <div className={`text-lg sm:text-xl font-bold whitespace-nowrap ${c.title}`}>
                       ~{formatRupees(budget.low)} – {formatRupees(budget.high)}
                     </div>
                     <div className="text-xs text-stone-500 font-medium mt-1">
@@ -705,7 +708,7 @@ function RecipeContent() {
                     </div>
                   </div>
                   <div className="min-w-0 bg-white rounded-xl border border-stone-200 p-4 text-center">
-                    <div className="text-xl sm:text-2xl font-bold text-stone-700">
+                    <div className="text-lg sm:text-xl font-bold whitespace-nowrap text-stone-700">
                       ~{formatRupees(budget.perServingLow)} – {formatRupees(budget.perServingHigh)}
                     </div>
                     <div className="text-xs text-stone-500 font-medium mt-1">
@@ -713,7 +716,7 @@ function RecipeContent() {
                     </div>
                   </div>
                   <div className="min-w-0 bg-white rounded-xl border border-stone-200 p-4 text-center">
-                    <div className="text-xl sm:text-2xl font-bold text-stone-700">
+                    <div className="text-lg sm:text-xl font-bold text-stone-700">
                       {budget.ingredientCount}
                     </div>
                     <div className="text-xs text-stone-500 font-medium mt-1">
@@ -734,7 +737,7 @@ function RecipeContent() {
                       const pct = maxCost > 0 ? Math.round((ing.high / maxCost) * 100) : 0;
                       return (
                         <div key={i} className="flex items-center gap-3 text-xs">
-                          <span className="w-28 sm:w-32 truncate text-stone-700 font-medium shrink-0">
+                          <span className="w-28 sm:w-36 truncate text-stone-700 font-medium shrink-0">
                             {ing.item}
                           </span>
                           <div className={`flex-1 h-2 rounded-full ${c.barBg} overflow-hidden`}>
@@ -758,8 +761,6 @@ function RecipeContent() {
             );
           })()}
 
-          {/* Right Column - Instructions & Tips */}
-          <div className="lg:col-span-2 space-y-6">
             {/* Instructions */}
             <div className="bg-white p-4 sm:p-6 md:p-8 border-2 border-stone-200 rounded-2xl sm:rounded-none">
               <h2 className="text-2xl font-bold text-stone-900 mb-6">

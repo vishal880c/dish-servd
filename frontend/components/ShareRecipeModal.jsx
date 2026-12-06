@@ -83,7 +83,7 @@ export default function ShareRecipeModal({ recipe, trigger }) {
         {trigger || (
           <Button
             variant="outline"
-            className="border-2 border-stone-900 hover:bg-stone-100 gap-2"
+            className="border-2 border-stone-900 hover:bg-stone-100 gap-1.5 sm:gap-2 text-xs sm:text-sm px-3 sm:px-4"
           >
             <Share2 className="w-4 h-4" /> Share
           </Button>

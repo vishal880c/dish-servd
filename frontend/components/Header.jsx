@@ -96,7 +96,7 @@ async function HeaderAuthStatus() {
 
 export default function Header() {
   return (
-    <header className="fixed top-0 w-full border-b border-emerald-950/10 bg-[#F3F7F4]/95 z-50 transform-gpu">
+    <header className="fixed top-0 w-full border-b border-emerald-950/10 bg-[#F3F7F4] shadow-2xs z-50 transform-gpu">
       <nav className="container mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
         {/* Logo */}
         <Link

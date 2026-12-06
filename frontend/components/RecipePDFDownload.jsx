@@ -461,7 +461,7 @@ export default function RecipePDFDownload({ recipe, languageCode = "en" }) {
       variant="outline"
       onClick={handleDownload}
       disabled={generating}
-      className="border-2 border-orange-600 text-orange-700 hover:bg-orange-50 gap-2"
+      className="border-2 border-orange-600 text-orange-700 hover:bg-orange-50 gap-1.5 sm:gap-2 text-xs sm:text-sm px-3 sm:px-4"
     >
       {generating ? (
         <Loader2 className="w-4 h-4 animate-spin" />
