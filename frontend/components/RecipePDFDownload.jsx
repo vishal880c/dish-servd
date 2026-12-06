@@ -9,6 +9,7 @@ import { toast } from "sonner";
 const GOOGLE_FONT_SLUGS = {
   en: "Noto+Sans:wght@400;700",
   hi: "Noto+Sans+Devanagari:wght@400;700",
+  bho: "Noto+Sans+Devanagari:wght@400;700",
   mr: "Noto+Sans+Devanagari:wght@400;700",
   bn: "Noto+Sans+Bengali:wght@400;700",
   ta: "Noto+Sans+Tamil:wght@400;700",
@@ -23,6 +24,7 @@ const GOOGLE_FONT_SLUGS = {
 const SCRIPT_FONT_FAMILIES = {
   en: '"Noto Sans", system-ui, -apple-system, sans-serif',
   hi: '"Noto Sans Devanagari", "Noto Sans", "Nirmala UI", "Kohinoor Devanagari", sans-serif',
+  bho: '"Noto Sans Devanagari", "Noto Sans", "Nirmala UI", "Kohinoor Devanagari", sans-serif',
   mr: '"Noto Sans Devanagari", "Noto Sans", "Nirmala UI", "Kohinoor Devanagari", sans-serif',
   bn: '"Noto Sans Bengali", "Noto Sans", "Nirmala UI", "Kohinoor Bangla", sans-serif',
   ta: '"Noto Sans Tamil", "Noto Sans", "Nirmala UI", "InaiMathi", sans-serif',
